@@ -1,0 +1,56 @@
+家宽自由本地版（Electron）使用说明
+================================
+
+这是什么
+--------
+把 free-home-line 的中转入口和 URNode 打包成本地程序：
+- 双击 FreeHomeLine.exe，窗口直接打开本机 URNode 控制台，不用登录
+- URNode 后端只监听本机 127.0.0.1，不用 Altare / Solare，不用装 Python / Node
+- 配置和数据保存在 %APPDATA%\FreeHomeLine，关掉程序、换新版 exe 都不会丢
+
+第一次用
+--------
+1. 双击 FreeHomeLine.exe（免安装版，首次打开要解压一会儿，属正常）
+2. 窗口进到 URNode 控制台，按页面提示：到 ur.io 注册免费账号、新建 API Key
+3. 回控制台点「接入新号」，选地区（拿不准选美国 + 家宽），粘贴 Key
+4. 它自动抽家宽，抽到合格的停。Key 只存在你这台电脑上
+之后每次打开直接进控制台，不用再登录、不用再填 Key。
+
+怎么用节点
+----------
+- 本机程序走代理：菜单「URNode → 复制本地代理地址」，形如
+  http://us:口令@127.0.0.1:18301（用户名写地区：us / jp / any 等）
+- 手机/电脑 Clash：控制台「导入手机或电脑」页里有订阅写法，按提示导入
+- 注意：电脑关机或关掉这个程序，节点就停；手机订阅连的是你这台电脑
+
+中转入口 relay-entry（可选）
+---------------------------
+菜单「文件 → 本地设置」：填线路配置 JSON 地址 CONFIG_URL 并启用，
+中转入口会随程序启动（默认端口 3000），配置会记住，关掉不丢。
+不填就只是 URNode 本地版，不影响抽家宽。
+
+配置在哪 / 怎么备份
+-------------------
+%APPDATA%\FreeHomeLine\
+  config.json     本地口令、端口、中转入口配置
+  urnode-data\    URNode 数据（账号 Key、节点、订阅令牌都在这）
+  logs\           urnode.log / relay.log，出问题先看这
+备份就是把整个 FreeHomeLine 文件夹拷走；换电脑拷到新电脑同位置即可。
+这个文件夹里有你的 API Key 和订阅凭据，不要发给别人。
+
+常见问题
+--------
+- SmartScreen 拦截：exe 没做代码签名，点「更多信息 → 仍要运行」
+- 打开又要登录：多半是在控制台里改过口令。菜单「文件 → 本地设置」
+  点「重置本地登录口令」，节点和配置不会丢
+- 端口被占：程序会自动换一个空闲端口并记住，控制台地址以窗口为准；
+  本地代理地址从菜单复制，别手抄旧的
+- 抽不到/很慢：换地区或点「换一条」；志愿者家宽会断，程序会自己重抽
+- 系统要求：Windows 10/11 64 位。URNode 检测要用到系统自带 curl，
+  Windows 更新到较新版本即可
+
+来源与许可
+----------
+- URNode: https://github.com/masterli0312/urnode（PolyForm Noncommercial，个人免费，禁止商用）
+- free-home-line: https://github.com/Jonnyhlkw/free-home-line（MIT）
+- Electron / Python 运行时随程序打包，仅个人使用

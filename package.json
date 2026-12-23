@@ -1,0 +1,59 @@
+{
+  "author": "Xenia",
+  "build": {
+    "appId": "com.xenia.freehomeline",
+    "asar": true,
+    "compression": "normal",
+    "directories": {
+      "output": "dist"
+    },
+    "extraResources": [
+      {
+        "from": "resources/urnode",
+        "to": "urnode"
+      },
+      {
+        "from": "resources/relay-entry",
+        "to": "relay-entry"
+      },
+      {
+        "from": "resources/python",
+        "to": "python"
+      }
+    ],
+    "files": [
+      "src/**",
+      "assets/icon.png",
+      "package.json"
+    ],
+    "portable": {
+      "artifactName": "FreeHomeLine.exe"
+    },
+    "productName": "FreeHomeLine",
+    "win": {
+      "artifactName": "FreeHomeLine-${version}-${arch}.${ext}",
+      "signAndEditExecutable": false,
+      "target": [
+        "portable",
+        "zip"
+      ]
+    }
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "description": "家宽自由本地版：Electron 内置 URNode 控制台，打开即用，配置持久保存",
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "license": "MIT",
+  "main": "src/main.js",
+  "name": "free-home-line",
+  "scripts": {
+    "dist:win": "electron-builder --win portable zip --x64",
+    "dist:win:portable": "electron-builder --win portable --x64",
+    "start": "electron ."
+  },
+  "version": "1.0.0"
+}

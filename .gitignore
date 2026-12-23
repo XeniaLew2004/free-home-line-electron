@@ -1,0 +1,4 @@
+node_modules/
+dist/
+resources/python/*
+!resources/python/LICENSE.txt
