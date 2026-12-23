@@ -12,4 +12,4 @@
 - 第一次用需在控制台粘贴一次 ur.io API Key，之后记住
 
 构建：`npm install && npm run dist:win`（portable 单文件 exe + zip）。
-用户说明见 `使用说明.txt`。
+用户说明见 `教程.txt`。
