@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>本地设置</title>
+<style>
+  body{font-family:"Microsoft YaHei",system-ui,sans-serif;margin:0;padding:22px;color:#0f172a;background:#f8fafc;font-size:14px;line-height:1.6}
+  h2{font-size:17px;margin:0 0 4px} h3{font-size:15px;margin:26px 0 8px}
+  .sub{color:#64748b;margin:0 0 6px}
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px 18px}
+  label{display:block;margin:12px 0 4px;color:#334155}
+  input[type=text],input[type=password],input[type=number]{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+  .row{display:flex;align-items:center;gap:8px;margin-top:6px}
+  button{background:#0284c7;color:#fff;border:0;border-radius:8px;padding:8px 16px;font-size:14px;cursor:pointer;margin-top:14px}
+  button.ghost{background:#fff;color:#0284c7;border:1px solid #0284c7}
+  button:disabled{opacity:.55;cursor:default}
+  code{background:#f1f5f9;padding:2px 6px;border-radius:6px;word-break:break-all}
+  .msg{margin-left:10px;color:#059669}
+  .warn{color:#b45309}
+</style>
+</head>
+<body>
+<h2>本地设置</h2>
+<p class="sub">这里的配置保存在本机，关掉程序不会丢。</p>
+
+<div class="card">
+  <div>控制台地址：<code id="consoleAddr">…</code></div>
+  <div style="margin-top:8px">本地代理（用户名写地区，如 us / jp / any）：<br><code id="proxyAddr">…</code></div>
+  <button class="ghost" id="copyProxy">复制本地代理地址</button>
+  <div style="margin-top:14px">配置和数据目录：<br><code id="userData">…</code></div>
+  <button class="ghost" id="openDir">打开数据目录</button>
+</div>
+
+<h3>中转入口 relay-entry（free-home-line）</h3>
+<div class="card">
+  <p class="sub">可选。把 relay-entry 部署在本机：填线路配置 JSON 的地址（CONFIG_URL），启用后随程序一起启动，退出自愈会自动拉起。只在本机/局域网用时注意防火墙。</p>
+  <div class="row"><input type="checkbox" id="relayEnabled"><label for="relayEnabled" style="margin:0">启用中转入口</label></div>
+  <label>监听端口</label>
+  <input type="number" id="relayPort" min="1" max="65535">
+  <label>CONFIG_URL（线路配置 JSON 地址）</label>
+  <input type="text" id="relayUrl" placeholder="https://…/lines.json" spellcheck="false">
+  <label>CONFIG_TOKEN（可选，镜像令牌）</label>
+  <input type="password" id="relayToken" spellcheck="false">
+  <button id="saveRelay">保存并重启中转入口</button><span class="msg" id="relayMsg"></span>
+</div>
+
+<h3>维护</h3>
+<div class="card">
+  <button class="ghost" id="restartBackend">重启 URNode</button>
+  <p class="sub" style="margin-top:14px">如果在 URNode 控制台里改过登录口令、打开程序又要登录了，点下面这个恢复自动登录。节点、账号和配置都不会丢。</p>
+  <button class="ghost" id="resetPassword">重置本地登录口令</button><span class="msg" id="resetMsg"></span>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+async function init() {
+  const s = await window.localSettings.get();
+  $('consoleAddr').textContent = 'http://127.0.0.1:' + s.consolePort + '/';
+  $('proxyAddr').textContent = s.proxyAddress;
+  $('userData').textContent = s.userData;
+  $('relayEnabled').checked = !!s.relay.enabled;
+  $('relayPort').value = s.relay.port || 3000;
+  $('relayUrl').value = s.relay.configUrl || '';
+  $('relayToken').value = s.relay.configToken || '';
+}
+$('copyProxy').onclick = async () => { await window.localSettings.copyProxy(); $('copyProxy').textContent = '已复制'; setTimeout(() => $('copyProxy').textContent = '复制本地代理地址', 1500); };
+$('openDir').onclick = () => window.localSettings.openDataDir();
+$('saveRelay').onclick = async () => {
+  $('saveRelay').disabled = true; $('relayMsg').textContent = '';
+  try {
+    const r = await window.localSettings.saveRelay({
+      enabled: $('relayEnabled').checked,
+      port: $('relayPort').value,
+      configUrl: $('relayUrl').value,
+      configToken: $('relayToken').value,
+    });
+    $('relayMsg').textContent = r.running ? '已保存，中转入口运行中' : '已保存（未启用或未填 CONFIG_URL）';
+  } catch (e) { $('relayMsg').textContent = '保存失败：' + e.message; $('relayMsg').className = 'msg warn'; }
+  $('saveRelay').disabled = false;
+};
+$('restartBackend').onclick = async () => {
+  $('restartBackend').disabled = true;
+  try { await window.localSettings.restartBackend(); } catch (e) { alert('重启失败：' + e.message); }
+  $('restartBackend').disabled = false;
+};
+$('resetPassword').onclick = async () => {
+  if (!confirm('恢复自动登录？节点和配置不会丢。')) return;
+  $('resetPassword').disabled = true; $('resetMsg').textContent = '处理中…';
+  try {
+    const r = await window.localSettings.resetPassword();
+    $('resetMsg').textContent = r.ok ? '好了，已自动登录' : '已重置，但自动登录还没成功，看主窗口提示';
+  } catch (e) { $('resetMsg').textContent = '失败：' + e.message; }
+  $('resetPassword').disabled = false;
+};
+init();
+</script>
+</body>
+</html>
