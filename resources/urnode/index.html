@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f7fb">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>URNode · 节点控制台</title>
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="URNode">
+<style>
+:root{
+ --bg:#f4f7fb;--s1:#ffffff;--s2:#f1f5f9;--s3:#e2e8f0;
+ --bd:#e2e8f0;--bd2:#cbd5e1;--tx:#0f172a;--mu:#475569;--di:#64748b;
+ --gr:#059669;--am:#d97706;--rd:#dc2626;--bl:#2563eb;--gd:#b45309;--pri:#0f766e;--pri2:#115e59;
+ --sh:0 1px 3px rgba(15,23,42,.05),0 1px 2px rgba(15,23,42,.03);
+ --sh2:0 20px 50px rgba(15,23,42,.12);
+ --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;--r:14px
+}
+html[data-theme="dark"]{
+ --bg:#0b0e14;--s1:#131822;--s2:#1b2230;--s3:#242d3d;
+ --bd:rgba(255,255,255,.08);--bd2:rgba(255,255,255,.15);--tx:#eef2f7;--mu:#9ca8b8;--di:#7b8798;
+ --gr:#34d399;--am:#fbbf24;--rd:#f87171;--bl:#60a5fa;--gd:#fbbf24;--pri:#0d9488;--pri2:#14b8a6;
+ --sh:0 1px 3px rgba(0,0,0,.35);--sh2:0 24px 60px rgba(0,0,0,.6)
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--tx);font:13.5px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;letter-spacing:.005em}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;background:none;border:0;transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
+button:disabled{cursor:default;opacity:.45}
+a{color:inherit;text-decoration:none}
+svg{flex:none}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.g{color:var(--gr)}.a{color:var(--am)}.r{color:var(--rd)}.b{color:var(--bl)}.m{color:var(--mu)}
+.live{width:7px;height:7px;border-radius:50%;background:var(--gr);box-shadow:0 0 0 3px rgba(5,150,105,.16);display:inline-block}
+.live.err{background:var(--rd);box-shadow:0 0 0 3px rgba(220,38,38,.18)}
+.live.busy{animation:pulse 1.1s ease-in-out infinite}
+/* banners */
+.banner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;margin-bottom:12px;font-size:13px;border:1px solid;background:var(--s1)}
+.banner.err{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.banner.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+html[data-theme="dark"] .banner.err{background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.3);color:#fecaca}
+html[data-theme="dark"] .banner.warn{background:rgba(251,191,36,.09);border-color:rgba(251,191,36,.3);color:#fde68a}
+.banner .grow{flex:1;min-width:0}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 13px;border-radius:9px;background:var(--s1);border:1px solid var(--bd2);color:var(--tx);font-size:13px;font-weight:550;white-space:nowrap;box-shadow:0 1px 1px rgba(15,23,42,.03)}
+.btn:hover:not(:disabled){background:var(--s2);border-color:var(--di)}
+.btn:active:not(:disabled){transform:translateY(.5px)}
+.btn.pri{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:600;box-shadow:0 1px 2px rgba(15,118,110,.2)}
+.btn.pri:hover:not(:disabled){background:var(--pri2);border-color:var(--pri2);color:#fff}
+.btn.ghost{background:transparent;border-color:var(--bd);box-shadow:none}
+.btn.dan{color:var(--rd);border-color:rgba(220,38,38,.35);background:rgba(220,38,38,.06)}
+.btn.dan:hover:not(:disabled){background:rgba(220,38,38,.12)}
+.btn.sm{min-height:31px;padding:0 10px;font-size:12px}
+.btn.on{color:var(--bl);border-color:rgba(37,99,235,.4);background:rgba(37,99,235,.08)}
+.full{width:100%;margin-top:14px;min-height:42px}
+/* switch */
+.sw{position:relative;display:inline-block;width:42px;height:24px;flex:none}
+.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--s3);border:1px solid var(--bd2);transition:.18s}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.18s}
+.sw input:checked+i{background:var(--pri);border-color:var(--pri)}
+.sw input:checked+i::after{left:20px}
+.sw input:disabled+i{opacity:.5}
+/* badges */
+.bd{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 8px;border-radius:6px;font-size:11px;font-weight:550;white-space:nowrap;border:1px solid var(--bd2);color:var(--mu);background:var(--s2)}
+.bd.g{color:var(--gr);border-color:rgba(5,150,105,.28);background:rgba(5,150,105,.09)}
+.bd.a{color:var(--am);border-color:rgba(217,119,6,.3);background:rgba(217,119,6,.1)}
+.bd.r{color:var(--rd);border-color:rgba(220,38,38,.3);background:rgba(220,38,38,.09)}
+.bd.bl{color:var(--bl);border-color:rgba(37,99,235,.28);background:rgba(37,99,235,.09)}
+.bd.gold{color:var(--gd);border-color:rgba(180,83,9,.32);background:rgba(245,158,11,.12)}
+.bd.ca{color:#fff;background:var(--gd);border-color:var(--gd);font-family:var(--mono);font-weight:700;letter-spacing:.4px}
+/* layout */
+.boot,.login{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;gap:12px}
+.login{isolation:isolate;overflow:hidden;position:relative;background:radial-gradient(ellipse at 20% 15%,rgba(15,118,110,.11),transparent 48%),radial-gradient(ellipse at 85% 85%,rgba(37,99,235,.10),transparent 48%),var(--bg);padding:28px 16px}
+html[data-theme="dark"] .login{background:radial-gradient(ellipse at 23% 20%,#12453f7d,transparent 47%),radial-gradient(ellipse at 80% 80%,#1a356357,transparent 48%),#090d11}
+.mesh,.mesh:before,.mesh:after{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.mesh{background-image:radial-gradient(rgba(15,23,42,.08) 1px,transparent 1px);background-size:24px 24px;mask-image:linear-gradient(155deg,transparent,#000 25%,#000 75%,transparent)}
+html[data-theme="dark"] .mesh{background-image:radial-gradient(#c2e0f01e .9px,transparent 1.2px)}
+.glass{width:min(420px,100%);padding:34px;border-radius:20px;background:var(--s1);border:1px solid var(--bd);box-shadow:var(--sh2)}
+.wordmark{font-size:19px;display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.5px;color:var(--tx)}
+.glass h1{font-size:22px;font-weight:650;margin:24px 0 4px}
+.glass p,small{color:var(--mu);font-size:12px;display:block;line-height:1.6}
+.glass p{font-size:13px;margin-bottom:20px}
+.glass .fld{margin-top:14px}
+.glass .fld>span{color:var(--tx);font-weight:500;margin:0 0 6px;font-size:12.5px}
+.glass .fld input,.panel .fld input,.fld select,.fld textarea{font:inherit;font-size:14px;background:var(--s2);border:1px solid var(--bd2);color:var(--tx);height:42px;border-radius:10px;padding:0 12px;width:100%;min-width:0;outline:none}
+.fld textarea{height:auto;padding:10px 12px;resize:vertical}
+.glass .fld input:focus,.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--pri);background:var(--s1);box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+.glass .password{position:relative}.glass .password input{padding-right:44px}.password button{position:absolute;top:0;right:0;height:100%;width:44px;color:var(--mu);display:grid;place-items:center}
+.glass .btn{margin-top:0;font-size:14px;height:44px}.glass small{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--di)}.login-error{min-height:26px;padding:4px 0;color:var(--rd);font-size:12px}
+/* workspace */
+aside{position:fixed;inset:0 auto 0 0;width:224px;display:flex;flex-direction:column;background:var(--s1);border-right:1px solid var(--bd);padding:20px 14px;z-index:5}
+aside .wordmark{padding:0 10px}.railLabel{font-size:11px;font-weight:600;margin:28px 10px 8px;letter-spacing:.06em;color:var(--di);text-transform:uppercase}
+nav{display:flex;flex-direction:column;gap:4px}
+nav button,.logout{display:flex;align-items:center;gap:10px;padding:10px 12px;color:var(--mu);border:1px solid transparent;border-radius:10px;text-align:left;font-size:13.5px;font-weight:500}
+nav button:hover,.logout:hover{background:var(--s2);color:var(--tx)}
+nav button[aria-current]{color:var(--pri);background:rgba(15,118,110,.09);border-color:rgba(15,118,110,.22);font-weight:600}
+html[data-theme="dark"] nav button[aria-current]{color:#5eead4;background:rgba(20,184,166,.12);border-color:rgba(20,184,166,.26)}
+.railFoot{margin-top:auto;padding:16px 10px 0;border-top:1px solid var(--bd);display:flex;gap:10px;align-items:center;color:var(--mu)}.railFoot svg{color:var(--pri)}
+.canvas{margin-left:224px;min-width:0}
+.topline{display:flex;height:60px;gap:14px;align-items:center;border-bottom:1px solid var(--bd);padding:0 24px;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);position:sticky;top:0;z-index:4}
+html[data-theme="dark"] .topline{background:rgba(19,24,34,.88)}
+.topline h1{font-size:16.5px;font-weight:650;white-space:nowrap}
+.sync,.identity,.tools,.row,.cardtop,.sectionbar,.baseline,.toolbar,.lineIp,.linkrow,.checkline{display:flex;align-items:center;gap:8px}
+.sync,.status{font-size:11.5px;color:var(--mu)}
+.identity{margin-left:auto;min-width:0;gap:6px}.identity b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:140px;font-weight:600}
+.iconbtn{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--s1);color:var(--mu);font-size:12px;font-weight:500;white-space:nowrap}
+.iconbtn:hover{background:var(--s2);color:var(--tx)}
+.logout{padding:6px 10px;gap:6px;white-space:nowrap;font-size:12px;border:1px solid var(--bd)}
+.content{max-width:1680px;margin:auto;padding:20px clamp(16px,2vw,30px) 44px}
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);padding:14px 0;border:1px solid var(--bd);border-radius:var(--r);background:var(--s1);box-shadow:var(--sh)}
+.kpis>div{padding:0 clamp(12px,1.5vw,22px);border-left:1px solid var(--bd)}
+.kpis>div:first-child{border:0}
+.kpis b{font-size:21px;letter-spacing:-.4px;font-variant-numeric:tabular-nums;font-weight:680;color:var(--tx)}
+.kpis small{margin-bottom:2px;font-size:11.5px;color:var(--di)}
+em{font:12px var(--mono);color:var(--di);font-style:normal}
+.baseline,.toolbar,.sectionbar,.linkrow,.line{justify-content:space-between;flex-wrap:wrap}
+.baseline{font-size:12.5px;gap:10px;color:var(--mu);padding:12px 0;border-bottom:1px solid var(--bd)}.baseline b,.baseline strong,.gold .cardtop b{color:var(--gd)}.baseline strong,.baseline .mono{margin-right:6px}
+.toolbar{margin:14px 0 16px;gap:10px}.tools{flex-wrap:wrap;min-width:0;gap:6px}
+.pills{display:flex;gap:3px;overflow:auto;scrollbar-width:none;max-width:100%;padding:3px;background:var(--s2);border:1px solid var(--bd);border-radius:10px}
+.pills button{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;padding:5px 11px;min-height:29px;white-space:nowrap;border-radius:7px;color:var(--mu);font-weight:500}
+.pills button[aria-pressed=true]{color:var(--tx);background:var(--s1);box-shadow:0 1px 2px rgba(15,23,42,.08);font-weight:600}
+.search,select{height:36px;border-radius:9px;background:var(--s1);border:1px solid var(--bd2);padding:0 10px;color:var(--mu);font-size:12.5px}
+select{color:var(--tx);max-width:100%}.search input{width:136px;min-width:0;background:none;border:none;outline:none;color:var(--tx)}.search:focus-within{border-color:var(--pri)}.search{display:flex;gap:7px;align-items:center}
+/* cards */
+.grid{display:grid;gap:12px}
+.card{position:relative;background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:16px;min-width:0;overflow:hidden;box-shadow:var(--sh)}
+.card h3{font-size:13.5px;font-weight:650;color:var(--tx);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.region{margin:16px 0 20px}h2{display:flex;gap:8px;align-items:center;font-size:15.5px;font-weight:650}
+.region h2{font-size:13.5px;color:var(--mu);margin-bottom:10px}.region h2 span{flex:1;height:1px;background:var(--bd)}
+.keyline{width:4px;height:13px;background:var(--mu);border-radius:6px}.keyline.east{background:var(--gd)}.keyline.ca{background:var(--bl)}.keyline.asia{background:var(--gr)}
+.nodegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:12px}
+.compact{padding:13px 14px 0;background:var(--s1)}
+.compact:hover,.choice:hover,.srv:hover{border-color:var(--bd2);box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.node.gold{border-color:rgba(217,119,6,.35);background:linear-gradient(180deg,rgba(245,158,11,.06),var(--s1) 55%)}
+.node.bad{border-color:rgba(217,119,6,.35)}
+.node.breath{animation:breath 1.8s ease-in-out infinite;border-color:var(--bl)}
+.cardtop{min-height:22px;font-size:11.5px}.cardtop b{font-size:13.5px;font-weight:650;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.status,.source{display:inline-flex;align-items:center;white-space:nowrap;gap:5px;font-size:11.5px;font-weight:550}.cardtop .status{margin-left:auto}.source{color:var(--gr)}
+.status.g{color:var(--gr)}.status.r{color:var(--rd)}.status.a{color:var(--am)}.status.bl{color:var(--bl)}.status i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.lineIp{gap:10px;margin:10px 0 12px}.grow{min-width:0;flex:1;overflow-wrap:anywhere}
+.ring{position:relative;width:58px;height:58px;flex:none}
+.ring svg{display:block}.rv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.rv b{font-size:15px;color:var(--c)}.rv span{font-size:9px;color:var(--di);margin-top:1px}
+.lineIp .ring,.lineIp .ring svg{width:48px;height:48px}.lineIp .rv b{font-size:14px}.lineIp .rv span{font-size:8px}
+.address{max-width:100%;display:inline-flex;align-items:center;gap:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;font-size:14px;color:var(--tx)}.address svg{opacity:.45}
+.address:hover svg{opacity:1;color:var(--pri)}
+.city{margin-top:2px;color:var(--mu);font-size:11.5px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.mini{width:24%;max-width:105px}.mini .spk{margin:0;height:28px}.mini .spk svg{height:27px}.mini .lg{display:none}
+.spk{margin-top:10px;display:flex;align-items:flex-end;gap:8px}.spk svg{flex:1;min-width:0;height:34px}.spk .lg{font-size:10.5px;color:var(--di);text-align:right;line-height:1.35;white-space:nowrap}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 10px}
+.four>div{min-width:0;border-left:1px solid var(--bd);padding-left:9px}.four>div:first-child{border-left:none;padding:0}
+.four .k{display:block;color:var(--di);font-size:11px}.four b{display:block;font-size:13px;font-weight:600;margin-top:2px}
+.quick{display:flex;justify-content:space-between;align-items:center;gap:2px;white-space:nowrap}
+.compact .quick{border-top:1px solid var(--bd);margin:0 -4px;min-height:36px;padding-top:2px}
+.quick button{border-radius:6px;font-size:12px;min-height:29px;color:var(--mu);padding:2px 6px;font-weight:500}.quick button:hover:not(:disabled){background:var(--s2);color:var(--pri)}
+.quick button[data-act=detail]{color:var(--bl)}.quick button[data-act=redraw]:hover{color:var(--am)}
+.quick button:disabled{opacity:.35}
+/* table */
+.tableWrap{max-width:100%;overflow:auto;border:1px solid var(--bd);border-radius:12px;background:var(--s1);box-shadow:var(--sh)}
+table{border-collapse:collapse;white-space:nowrap;font-size:12.5px;width:100%;text-align:left;font-variant-numeric:tabular-nums}
+td,th{padding:8px 7px;border-bottom:1px solid var(--bd)}th{color:var(--mu);background:var(--s2);font-size:11.5px;font-weight:600}
+td small{max-width:160px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;color:var(--di)}
+tr:last-child td{border:0}tr:hover{background:var(--s2)}td .quick{justify-content:start}td .quick button{padding:1px 5px}
+/* detail & metrics */
+.nh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.who{min-width:0}
+.acc{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:650}.em{font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.prog{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border-radius:9px;background:rgba(37,99,235,.08);border:1px solid rgba(37,99,235,.25);color:var(--bl);font-size:12.5px;font-weight:500}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid rgba(37,99,235,.25);border-top-color:var(--bl);animation:spin .8s linear infinite;flex:none}
+.nb{display:flex;gap:14px;align-items:center;margin-top:12px}.ex{min-width:0;flex:1}
+.ip{display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:650;padding:2px 0;max-width:100%;word-break:break-all;text-align:left}
+.loc{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:2px;min-width:0}.loc span.t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asn{font-size:11.5px;color:var(--mu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.host{font-size:11px;color:var(--di);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+.mx>div{background:var(--s2);border:1px solid var(--bd);border-radius:9px;padding:7px 9px;min-width:0}
+.mx .k{display:block;font-size:10.5px;color:var(--di)}.mx b{font-size:13.5px;font-weight:650;white-space:nowrap}
+.mx .mainmetric{background:rgba(37,99,235,.07);border-color:rgba(37,99,235,.22)}.mx .mainmetric b{color:var(--bl)}
+.sample{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:12px;font-size:11.5px;color:var(--mu)}.sample .count{margin-left:auto}
+.reason{font-size:12.5px;color:var(--mu);margin-top:8px;min-height:18px;word-break:break-word}.reason.r{color:var(--rd)}
+.na{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.na .btn{flex:1 1 0}
+.lockline{font-size:12px;color:var(--gd);margin-top:10px;display:flex;align-items:center;gap:6px}
+/* split, sub, rules, infra */
+.split{display:grid;grid-template-columns:minmax(340px,.95fr) minmax(0,1.05fr);align-items:start;gap:16px}
+.split>.card,.preferences,.tutorial{padding:20px}
+.sectionbar{gap:12px;margin-bottom:14px}.split h2,.preferences h2{margin:0 0 14px}.sectionbar h2{margin:0}
+.appPick{display:block;margin:0 0 14px;font-weight:600}.appPick select{display:block;width:100%;margin-top:8px}.byapp{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:0 0 10px}.byapp>div{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.byapp span{overflow-wrap:anywhere;min-width:0}.byapp .btn{flex:none}.appNotes{margin:18px 0 6px;padding:14px 16px;border-radius:12px;background:var(--s2);color:var(--mu);font-size:14px;line-height:1.65}.appNotes b{color:var(--tx)}.appNotes ul{list-style:disc;margin:6px 0 0;padding-left:18px}.appNotes li{margin:6px 0}.appNotes a{color:inherit;text-decoration:underline}
+.linkrow{background:var(--s2);border:1px solid var(--bd);padding:8px 10px 8px 12px;border-radius:10px;overflow-wrap:anywhere;color:var(--mu);font-size:12px;margin-bottom:10px}
+.hint{font-size:12px;color:var(--mu);margin-top:9px;line-height:1.6}
+.codebox{margin:12px 0;padding:12px 14px;border:1px solid var(--ln);border-radius:10px;background:var(--s2);font-size:12px;line-height:1.65;white-space:pre-wrap;word-break:break-all;max-height:380px;overflow:auto}
+.plainlist{margin:14px 0 18px;padding:0;list-style:none;font-size:13.5px;line-height:1.7;color:var(--mu)}.plainlist li+li{margin-top:8px}.plainlist b{color:var(--tx)}
+.hunt{margin:10px 2px 0;font-size:13px;line-height:1.75;color:var(--mu);text-align:left}.hunt small{display:block;color:var(--di);font-size:12px}
+.sites{display:flex;flex-wrap:wrap;gap:6px}.sites span{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:550;background:var(--s2);border:1px solid var(--bd);color:var(--tx)}.sites .y svg{color:var(--gr)}.sites .n{color:var(--di);background:none}
+.sites.small{gap:2px 9px;margin:10px 0}.sites.small span{padding:0;border:0;background:none;font-size:11.5px;color:var(--mu);font-weight:500}.tableWrap .sites{width:148px;margin:0}.sites.small .n{text-decoration:line-through;color:var(--di)}
+.cardImg{display:block;width:100%;max-width:380px;margin:0 auto;border-radius:16px;border:1px solid var(--bd)}
+.shareAsk{max-width:560px;margin:14px auto;padding:18px 20px}.shareAsk b{font-size:15px}.shareAsk p{margin:6px 0 14px;font-size:13.5px;line-height:1.7;color:var(--mu)}.shareAsk .acts{justify-content:flex-start;flex-wrap:wrap}
+.person{border-top:1px solid var(--bd);margin-top:16px;padding-top:16px}.person p{font-size:12.5px;line-height:1.6;color:var(--mu);margin:8px 0;overflow-wrap:anywhere}
+.avatar{display:grid;place-items:center;background:rgba(15,118,110,.1);border:1px solid rgba(15,118,110,.25);color:var(--pri);border-radius:10px;width:36px;height:36px;font-weight:700}
+.line{display:flex;align-items:center;border-top:1px solid var(--bd);padding:13px 0;gap:12px}.line{flex-wrap:nowrap}.line>div,.line>span:first-child{flex:1;min-width:0}.line small{margin-top:2px;color:var(--di)}
+.preferences{margin-top:16px}.checkline{margin:14px 0;cursor:pointer}.checkline input{accent-color:var(--pri)}
+/* custom routing rules */
+.ruleadd{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:10px}
+.ruleadd input{height:38px;border-radius:9px;border:1px solid var(--bd2);background:var(--s2);padding:0 11px;font-family:var(--mono);font-size:13px;outline:none;min-width:0}
+.ruleadd input:focus{border-color:var(--pri);background:var(--s1)}
+.ruleadd select{height:38px}
+.presetrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center;font-size:12px;color:var(--di)}
+.chipbtn{padding:3px 9px;border-radius:99px;background:var(--s2);border:1px solid var(--bd);font-size:11.5px;color:var(--mu);font-family:var(--mono)}
+.chipbtn:hover{border-color:var(--pri);color:var(--pri);background:rgba(15,118,110,.06)}
+.rulelist{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:12px}
+.ruleitem{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:10px;background:var(--s2);border:1px solid var(--bd);font-size:12.5px}
+.ruleitem .mono{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+/* qr box */
+.qrwrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px;background:#fff;border:1px solid var(--bd);border-radius:14px;color:#0f172a}
+.qrwrap svg{width:210px;height:210px;max-width:100%;display:block}
+/* infra hero + server cards */
+.infra{margin-top:16px}.infra>summary{cursor:pointer;padding:12px 2px;font-weight:650}.infra>summary small{font-weight:400;color:var(--mu);margin-left:8px}.infra .sectionbar{margin-top:8px}.hero3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:14px}
+.barwrap{margin-top:8px}.barlbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);margin-bottom:4px}
+.track{height:7px;border-radius:99px;background:var(--s3);overflow:hidden}.fill{height:100%;border-radius:99px;background:var(--pri);transition:width .3s}
+.fill.a{background:var(--am)}.fill.r{background:var(--rd)}
+.certlist{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:4px}
+.certrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--s2);border:1px solid var(--bd)}
+.certrow .days{font-size:20px;font-weight:700}
+.srvs{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.srv .sh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.srv .sn{font-size:15.5px;font-weight:650}.srv .role{font-size:12.5px;color:var(--mu);margin-top:2px}
+.srv .spec{font-size:12.5px;margin-top:10px;color:var(--tx);font-weight:500}.srv .ft{font-size:11.5px;color:var(--di);margin-top:3px}
+.ssh{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:8px 10px;border-radius:9px;background:var(--s2);border:1px solid var(--bd);font-size:11.5px;text-align:left;color:var(--mu)}
+.ssh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.warn{display:flex;gap:7px;align-items:flex-start;margin-top:10px;padding:8px 10px;border-radius:9px;font-size:12px;line-height:1.5}
+.warn.a{background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.24);color:var(--am)}
+.warn.r{background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.25);color:var(--rd);font-weight:500}
+.warn svg{margin-top:2px}
+.srv.free{border-color:rgba(5,150,105,.32)}.srv.danger{border-color:rgba(220,38,38,.32)}
+.srv.free::before,.srv.danger::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
+.srv.free::before{background:var(--gr)}.srv.danger::before{background:var(--rd)}
+.kom .top{display:flex;align-items:center;gap:8px}.kom .url{font-size:12px;color:var(--mu);margin-top:8px;word-break:break-all}.kom .note{font-size:11.5px;color:var(--di);margin-top:4px}
+.kom input{width:100%;margin-top:8px;height:38px;border-radius:9px;background:var(--s2);border:1px solid var(--bd2);padding:0 10px;font-family:var(--mono);font-size:12.5px;outline:none}
+/* log & friend */
+.log{list-style:none}.log li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;padding:9px 0;border-top:1px solid var(--bd);font-size:12.5px;align-items:center}
+.log li:first-child{border-top:0;padding-top:0}.log .t{color:var(--di);font-size:11.5px}.log .mv{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.log .nt{grid-column:2/4;color:var(--di);font-size:11.5px;word-break:break-word}
+.card.empty{padding:20px 16px}
+.slotTag{font-size:11px;font-weight:600;padding:1px 7px;border-radius:6px;background:rgba(15,118,110,.1);color:var(--pri);white-space:nowrap}.slotTag.fast{background:rgba(37,99,235,.1);color:var(--bl)}
+.banner.next{background:rgba(15,118,110,.08);border-color:rgba(15,118,110,.25);color:var(--tx)}
+.onboard{max-width:640px;margin:28px auto;padding:24px}.onboard h2{font-size:18px;margin-bottom:8px}.onboard ol{list-style:none}
+.onboard li{display:flex;gap:14px;padding:16px 0;border-top:1px solid var(--bd)}.onboard li:first-child{border:0}
+.onboard li>i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--pri);color:#fff;font-style:normal;font-weight:650;font-size:13px;display:grid;place-items:center}
+.onboard p{color:var(--mu);margin:2px 0 10px}.onboard li:last-child p{margin-bottom:0}
+.simple{max-width:560px;margin:12px auto 0;padding:28px 22px;text-align:center}.simple h2{display:block;font-size:22px;margin:12px 0 6px;text-align:center}.simple>p{color:var(--mu);font-size:14.5px;line-height:1.7}.simple .acts{margin-top:20px}.simple .acts .btn{min-height:46px;font-size:15px;flex:1 1 150px}.simple .prog{justify-content:center;margin-top:16px}
+.stateIcon{width:54px;height:54px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:rgba(217,119,6,.12);color:var(--am)}.stateIcon svg{width:26px;height:26px}.simple.s-g .stateIcon{background:rgba(5,150,105,.13);color:var(--gr)}.simple.s-bl .stateIcon{background:rgba(37,99,235,.1);color:var(--bl)}
+.facts{margin-top:18px;text-align:left;border-top:1px solid var(--bd)}.facts div{display:flex;gap:12px;padding:10px 2px;border-bottom:1px solid var(--bd);font-size:14px}.facts dt{color:var(--mu);flex:0 0 4.6em;white-space:nowrap}.facts dd{margin:0;flex:1;font-weight:600;min-width:0;overflow-wrap:anywhere}.facts .sites{margin:1px 0}.facts small{display:block;font-weight:400;color:var(--mu)}
+.foot{max-width:560px;margin:14px auto;color:var(--mu);font-size:13px;line-height:1.7;padding:0 6px}.simple~.btn.full{display:flex;max-width:560px;margin:14px auto 0}
+.guide{list-style:none;padding:0}.guide>li{display:flex;gap:12px;padding:14px 0;border-top:1px solid var(--bd)}.guide>li:first-child{border:0;padding-top:4px}.guide i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--pri);color:#fff;font-style:normal;font-weight:650;font-size:12.5px;display:grid;place-items:center}.guide p,.fold p{color:var(--mu);font-size:13.5px;line-height:1.7;margin:2px 0 8px}.guide .acts{margin-top:6px}
+.fold{border-top:1px solid var(--bd);padding:12px 0}.fold summary{cursor:pointer;font-weight:600;font-size:14px;min-height:24px}.fold summary em{color:var(--mu);font-style:normal;font-weight:400}.fold>:nth-child(2){margin-top:8px}section>.fold:first-child{border:0;padding:0}
+.empty{color:var(--di);font-size:13px;padding:12px 0}.more{margin-top:8px;width:100%}
+.stack{display:grid;gap:12px;min-width:0}
+.choice{padding:17px;text-align:left;min-height:160px}.choice .row{justify-content:space-between}.choice strong{margin-right:auto}
+.checkmark{display:grid;place-items:center;width:19px;height:19px;border-radius:6px;border:1px solid var(--bd2)}
+.choice[aria-pressed=true]{border-color:var(--pri);background:rgba(15,118,110,.06)}
+.choice[aria-pressed=true] .checkmark{background:var(--pri);color:#fff;border-color:var(--pri)}
+.choice .four{grid-template-columns:1fr 1fr;margin:0}.choice .lineIp{margin:16px 0}
+.savebar{position:sticky;bottom:16px;background:rgba(255,255,255,.94);backdrop-filter:blur(15px);border:1px solid var(--bd2);padding:14px 18px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:var(--sh2);margin-top:20px}
+html[data-theme="dark"] .savebar{background:rgba(23,29,33,.92)}
+.savebar .btn{min-height:42px}
+.tutorial h2{margin-bottom:4px}.tutorial ol{padding:0;list-style:none;counter-reset:step}.tutorial li{display:flex;align-items:baseline;gap:11px;margin-top:13px;color:var(--mu);line-height:1.65}
+.tutorial li:before{counter-increment:step;content:counter(step);color:var(--pri);background:rgba(15,118,110,.1);border:1px solid rgba(15,118,110,.22);text-align:center;min-width:23px;border-radius:7px;font:600 12px/22px var(--mono)}
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.scrim{position:absolute;inset:0;background:rgba(15,23,42,.42);backdrop-filter:blur(3px);animation:fade .15s}
+.panel{position:relative;width:100%;max-width:500px;max-height:90vh;overflow:auto;background:var(--s1);border:1px solid var(--bd);border-bottom:0;border-radius:18px 18px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:var(--sh2);animation:up .2s ease-out}
+.panel::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--bd2);margin:-6px auto 10px}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.ph b{font-size:15.5px}
+.x{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--mu)}.x:hover{background:var(--s2)}
+.opts{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:11px;border:1px solid var(--bd);background:var(--s2);text-align:left;min-height:48px}
+.opt .ol{font-weight:600}.opt .os{font-size:12px;color:var(--mu)}.opt.on{border-color:var(--bl);background:rgba(37,99,235,.07)}
+.opt .ck{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--bd2);flex:none;display:grid;place-items:center}
+.opt.on .ck{border-color:var(--bl);background:var(--bl)}
+.confirm{margin-top:12px;padding:12px;border-radius:11px;background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.25);font-size:13px;color:var(--am)}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.acts .btn{flex:1;min-height:40px}
+.subbox{padding:11px 12px;border-radius:10px;background:var(--s2);border:1px solid var(--bd);font-size:12.5px;word-break:break-all;min-height:42px;display:flex;align-items:center;gap:8px}
+.subbox .mono{overflow-wrap:anywhere;min-width:0;flex:1}.subbox button{flex:none}
+.fld{display:block;margin-top:12px}.fld>span{display:block;font-size:12px;color:var(--mu);font-weight:500;margin-bottom:5px}
+.seg{display:flex;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:3px;margin-top:12px}
+.seg button{flex:1;min-height:34px;border-radius:7px;font-size:13px;color:var(--mu);font-weight:500}
+.seg button.on{background:var(--s1);color:var(--tx);box-shadow:0 1px 2px rgba(15,23,42,.08);font-weight:600}
+.msg{margin-top:10px;font-size:12.5px}
+.verifyip{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--s2);overflow-wrap:anywhere}
+.verifyip b{font-size:14px;color:var(--gr)}
+.verifyform .checks{display:flex;flex-wrap:wrap;gap:8px 22px;margin:8px 0}.verifyform .checks label{display:flex;align-items:center;gap:7px;font-size:13px;min-height:38px}.verifyform .checks input{accent-color:var(--gr);width:18px;height:18px}
+.flist{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:8px}
+.fitem{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;border:1px solid var(--bd);background:var(--s2);cursor:pointer;font-size:13px}
+.fitem.on{border-color:rgba(5,150,105,.45);background:rgba(5,150,105,.07)}.fitem.dis{opacity:.45;cursor:default}.fitem input{width:16px;height:16px;accent-color:var(--gr);flex:none}
+.fitem .fm{flex:1;min-width:0}.fitem .ft{font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fitem .fs{font-size:11.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subtabs{margin:0 0 14px}.subtabs button{min-height:38px}
+.subsection .line{margin-top:12px;padding-top:12px}
+/* toast */
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;z-index:60;background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:var(--sh2);transition:.2s;pointer-events:none;max-width:calc(100vw - 32px)}
+.byhand{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:rgba(2,6,23,.62)}.byhand .card{width:100%;max-width:420px;background:var(--s1)}.byhand p{margin:6px 0 12px;font-size:13px}.byhand textarea{width:100%;padding:10px 12px;margin-bottom:12px;border:1px solid var(--bd2);border-radius:10px;background:var(--s2);font-size:12px;word-break:break-all;resize:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}.toast.err{background:#b91c1c}
+@keyframes pulse{50%{opacity:.35}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes breath{50%{box-shadow:0 0 0 2px rgba(37,99,235,.2)}}@keyframes up{from{transform:translateY(24px);opacity:.4}}@keyframes fade{from{opacity:0}}
+.panel,.panel .chipbtn,.toast,.login-error,.subsection .line{overflow-wrap:anywhere}
+.ph .x{flex:none}
+.panel{overscroll-behavior:contain}.panel .card{background:transparent;padding:0;border:0;box-shadow:none}.panel .trend{margin:16px 0 0}.panel .spk svg{height:80px}
+@media(min-width:821px){.sheet{align-items:stretch;justify-content:flex-end}.panel{max-height:100dvh;height:100%;border-radius:0;border-width:0 0 0 1px;padding:24px}.panel::before{display:none}.ph{margin-bottom:20px}}
+/* 手指点的，做大一点 */
+@media(pointer:coarse),(max-width:820px){.chipbtn{padding:7px 12px}.iconbtn{min-height:36px;min-width:36px;justify-content:center}.fold{padding:5px 0}.fold summary{padding:7px 0}}
+@media(max-width:1120px){.split,.hero3{grid-template-columns:minmax(0,1fr)}.baseline .hideSmall{display:none}}
+@media(max-width:820px){
+ .canvas{margin-left:0}.content{padding:14px 12px calc(88px + env(safe-area-inset-bottom))}.topline{padding:0 12px;height:54px;gap:8px}.topline h1{font-size:15px}
+ .identity b{max-width:74px;font-size:12px}.logout span,.iconbtn span,aside .wordmark,aside .railLabel,.railFoot{display:none}
+ aside{inset:auto 0 0;width:100%;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--s1);border-top:1px solid var(--bd);border-right:0}
+ nav{flex-direction:row;gap:2px}nav button{flex:1;text-align:center;justify-content:center;flex-direction:column;gap:4px;font-size:11px;padding:6px 2px}nav button span{white-space:nowrap}
+ .savebar,.toast{bottom:calc(76px + env(safe-area-inset-bottom))}.toast{z-index:70}.savebar{padding:10px}.savebar small{display:none}
+ .toolbar .tools{width:100%}.search{flex:1;min-width:65px}.search input{width:100%;font-size:14px}
+ .panel{align-self:end;border-radius:18px 18px 0 0;max-width:560px}
+ .kpis{padding:10px 0}.kpis>div{padding:0 9px}.kpis b{font-size:17px}
+ nav button .navLong{display:none}nav button .navShort{display:inline}
+}
+@media(min-width:821px){nav button .navShort{display:none}}
+@media(max-width:560px){
+ .kpis{grid-template-columns:repeat(3,1fr);padding:0}.kpis>div{padding:9px 10px}.kpis>div:nth-child(4){grid-column:1/3;border-left:0}.kpis>div:nth-child(n+4){border-top:1px solid var(--bd);display:flex;align-items:center;gap:6px}.kpis>div:nth-child(n+4) b{font-size:12px}
+ .baseline .tools{width:100%}.tools .btn{flex:1;padding:0 8px}.toolbar>.pills{width:100%}.toolbar>.pills button{flex:1}
+ .ruleadd{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"><div class="boot"><i class="spin"></i>URNode</div></div>
+<div class="sheet" id="sheet" hidden>
+<div class="scrim" data-act="close"></div>
+<div class="panel" role="dialog" aria-labelledby="shT" aria-modal="true">
+<div class="ph"><b id="shT"></b><button class="x" data-act="close" aria-label="关闭"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div id="shB"></div>
+</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="qrcode.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+/* 没手动选过就跟着系统的深浅色走 */
+function applyTheme(t,keep){
+ try{
+  const theme=t==='dark'?'dark':'light',bar=$('meta[name=theme-color]');
+  if(document.documentElement&&document.documentElement.setAttribute)document.documentElement.setAttribute('data-theme',theme);
+  if(bar)bar.content=theme==='dark'?'#0b0e14':'#f4f7fb';
+  if(keep)localStorage.setItem('ur-theme',theme);
+ }catch(_){}
+}
+try{applyTheme(localStorage.getItem('ur-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))}catch(_){applyTheme('light')}
+var I={
+lock:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+copy:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+pin:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 4 4H6l4-4z"/></svg>',
+bolt:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+shuffle:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
+ext:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7M10 14 21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>',
+warn:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></svg>',
+dl:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>',
+eye:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+edit:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+check:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+term:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5M12 19h8"/></svg>',
+qr:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z M17 17h4v4h-4z M14 20h2"/></svg>',
+sun:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
+};
+var COMMON=['US','CA','EAST','TW','HK','SG','JP','KR','GB','DE','FR','NL','AU'];
+var REGIONS=[['us','US','美国'],['ca','CA','加州'],['east','EAST','美东'],['tw','TW','台湾'],['hk','HK','香港'],['sg','SG','新加坡'],['jp','JP','日本'],['fr','FR','法国'],['au','AU','澳洲'],['gb','GB','英国'],['nl','NL','荷兰']].map(function(x){return{slot:x[0],target:x[1],label:x[2],online:null}});
+var KIND_HINT={home:'只留真住宅、风险分低的。注册和登录账号用这个，要多抽几次。',fast:'不管住宅还是机房，挑快的。好抽，平时看看网页用，别拿来登录重要账号。'};
+var COUNTRY={'United States':'美国','Taiwan':'台湾','Singapore':'新加坡','Japan':'日本','Hong Kong':'香港','Turkey':'土耳其','Türkiye':'土耳其','Turkiye':'土耳其','Canada':'加拿大','United Kingdom':'英国','Germany':'德国','Netherlands':'荷兰','Korea':'韩国','South Korea':'韩国','France':'法国','Australia':'澳大利亚'};
+var S={data:null,lastOk:0,err:'',tab:'nodes',timer:null,fastUntil:0,pending:{},verify:null,loadSeq:0,sheet:null,redraw:null,sub:null,subShow:false,subTab:'self',friendPicks:[],subSeq:0,add:{mode:'api_key',slot:'us',kind:'home',msg:'',ok:null},relay:{uri:'',msg:'',ok:null},qr:{title:'',url:''},srvEdit:null,kEdit:false,kVal:'',logAll:false};
+/* ---------- helpers ---------- */
+function esc(v){return v==null?'':String(v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function safeUrl(u){return /^https?:\/\//i.test(String(u||''))?String(u):''}
+function pad(n){n=Math.floor(Math.abs(n));return n<10?'0'+n:''+n}
+function dt(s){if(!s)return null;var d=new Date(s);return isNaN(d.getTime())?null:d}
+function md(s){var d=dt(s);return d?pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()):'—'}
+function hm(s){var d=dt(s);return d?pad(d.getHours())+':'+pad(d.getMinutes()):'—'}
+function ymd(s){var d=dt(s);return d?d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()):'—'}
+function ago(s){var d=dt(s);if(!d)return'—';var x=(Date.now()-d.getTime())/1000;if(x<0)x=0;if(x<20)return'刚刚';if(x<60)return Math.floor(x)+' 秒前';if(x<3600)return Math.floor(x/60)+' 分钟前';if(x<86400)return Math.floor(x/3600)+' 小时前';return md(s)}
+function cdown(s){var d=dt(s);if(!d)return'—';var x=Math.round((d.getTime()-Date.now())/1000);if(x<=0)return'即将开始';return pad(x/60)+':'+pad(x%60)}
+function lat(ms){if(typeof ms!=='number')return'—';return ms>=1000?(ms/1000).toFixed(2)+'s':Math.round(ms)+'ms'}
+function latCls(ms){if(typeof ms!=='number')return'm';return ms<800?'g':ms<2000?'a':'r'}
+function scoreCls(s){if(typeof s!=='number')return'm';return s<=15?'g':s<=40?'a':'r'}
+function isCA(n){var e=n.exit||{};return /california/i.test(e.region||'')||/^ca$/i.test(e.region||'')}
+function cn(c){return COUNTRY[c]||c||''}
+function drawNote(m,kind){
+ if(!m)return'';
+ var fast=kind==='fast',n=fast?m.fast_draws:m.home_draws,hit=fast?m.fast:m.home;
+ if(hit>2)return'约 '+Math.max(1,Math.round(n/hit))+' 次出一条';
+ if(hit||m.seen>=(fast?1:2))return'抽到过';
+ return n>=8?n+' 次没抽到':''
+}
+function regionNote(r,kind){var t=[],d=drawNote(r.measured,kind);if(typeof r.online==='number')t.push('在线 '+r.online);if(d)t.push(d);return t.length?'（'+t.join(' · ')+'）':''}
+function regionOf(key,v){return REGIONS.find(function(r){return r[key]===v})||null}
+function loadRegions(){
+ if(S.regionsAt&&Date.now()-S.regionsAt<300000)return;
+ fetch('api/regions',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d){
+  if(!d||!Array.isArray(d.regions))return;
+  REGIONS=d.regions;S.regionsAt=Date.now();REGIONS.forEach(function(r){if(r.en&&!COUNTRY[r.en])COUNTRY[r.en]=r.label});
+  if(S.sheet==='redraw')renderSheet();
+  if(S.sheet==='add')refreshAdd()
+ }).catch(function(){})
+}
+function regionOptions(key,value,kind){
+ var opt=function(r){return '<option value="'+esc(r[key])+'"'+(r[key]===value?' selected':'')+'>'+esc(r.label)+regionNote(r,kind)+'</option>'};
+ var common=COMMON.map(function(t){return regionOf('target',t)}).filter(Boolean);
+ var more=REGIONS.filter(function(r){return !COMMON.includes(r.target)&&(r.online!==0||r[key]===value)}).sort(function(a,b){return (b.online||0)-(a.online||0)});
+ return '<optgroup label="常用">'+common.map(opt).join('')+'</optgroup>'+(more.length?'<optgroup label="更多国家和地区（按在线数）">'+more.map(opt).join('')+'</optgroup>':'')
+}
+try{S.nextDone=localStorage.getItem('ur-next')==='1';S.full=localStorage.getItem('ur-full')==='1'}catch(_){}
+const HERE=(ua=>/iPhone|iPad|iPod/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1?'ios':/Android/.test(ua)?'android':'pc')(typeof navigator==='undefined'?'':navigator.userAgent||'');
+S.dev=HERE;S.app='rocket';S.plain=null;S.open={};S.rule={};
+function ispField(id,value,region){
+ var names=(region||{}).isps||[];
+ return '<label class="fld"><span>只要这些运营商（可选）</span><input id="'+id+'" maxlength="120" autocomplete="off" spellcheck="false" placeholder="'+(names.length?'例如 '+esc(names.slice(0,2).join('，')):'留空不限，可填名称或 AS 号')+'" value="'+esc(value||'')+'"></label>'+
+ '<div class="presetrow" style="margin:8px 0 12px">'+names.map(function(x){return '<button type="button" class="chipbtn" data-act="isp" data-for="'+id+'" data-v="'+esc(x)+'">+ '+esc(x)+'</button>'}).join('')+'<span>指定后更难抽到，不急再用</span></div>'
+}
+function nextName(){for(var i=1;;i++){var a='node-'+pad(i);if(!findNode(a))return a}}
+function kindSeg(kind){return '<div class="seg">'+[['home','家宽'],['fast','低延迟（含机房）']].map(function(x){return '<button type="button" data-act="kind" data-m="'+x[0]+'" class="'+(kind===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div><div class="hint" style="margin:12px 0">'+KIND_HINT[kind]+'</div>'}
+function locText(n){var e=n.exit||{},out=[],seen={};[e.city||n.location_name,e.region,cn(e.country)].forEach(function(x){if(x&&!seen[x]){seen[x]=1;out.push(x)}});return out.join(' · ')||'—'}
+function sortedHist(h){return (h||[]).slice().sort(function(a,b){return (dt(a.t)||0)-(dt(b.t)||0)})}
+function pct(v){return typeof v==='number'?v+'%':'—'}
+function metric(label,value,cls,main){return '<div'+(main?' class="mainmetric"':'')+'><span class="k">'+esc(label)+'</span><b class="mono '+(cls||'')+'">'+esc(value)+'</b></div>'}
+function findNode(a){return ((S.data||{}).nodes||[]).filter(function(n){return n.account===a})[0]}
+function isPending(k){return !!S.pending[k]}
+function busy(){var d=S.data;if(Date.now()<S.fastUntil)return true;if(!d)return false;return !!d.probe_running||(d.nodes||[]).some(function(n){return n.redraw_progress})}
+function progText(p){if(typeof p==='string')return p;if(typeof p!=='object'||!p)return'正在重抽…';var n=p.attempt||p.round||p.n||p.try,mx=p.max||p.total,place=p.city||p.location||p.location_name||p.to||'',tg=p.target?(regionOf('target',p.target)||{}).label||p.target:'';var s='正在重抽';if(n)s+=' · 第 '+n+(mx?'/'+mx:'')+' 抽';if(tg)s+=' · 目标 '+tg;if(place)s+=' · '+place;if(p.message)s+=' · '+p.message;return s}
+function statusInfo(n){if(n.same_as)return{t:'停着',c:''};if(n.redraw_progress)return{t:'正在抽',c:'bl'};var s=String(n.status||'').toLowerCase();if(s==='bad')return{t:n.online?(n.kind!=='fast'&&!Number.isFinite((n.exit||{}).fraudScore)?'还没查到分':'不合格'):'连不上',c:'a'};if(s==='unknown')return{t:'待检测',c:''};if(s==='ok')return n.qualified?{t:'可用',c:'g'}:{t:'不合格',c:'a'};if(/fail|err|down|dead|timeout/.test(s))return{t:'异常',c:'r'};if(/check|probe|run/.test(s))return{t:'检测中',c:'bl'};return{t:n.status||'未知',c:''}}
+function kind(e){if(e.isBroadcast)return'<span class="bd a">广播</span>';if(e.isResidential===true)return'<span class="bd g">住宅</span>';if(e.isResidential===false)return'<span class="bd r">机房</span>';return'<span class="bd">类型未知</span>'}
+function qrSvg(text){if(!text||typeof qrcode!=='function')return '<div class="hint">二维码加载中…</div>';try{var q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({scalable:true,margin:2})}catch(_){return '<div class="hint">暂无法生成二维码</div>'}}
+/* ---------- svg pieces ---------- */
+function ring(sc,label){var r=23,c=2*Math.PI*r,has=typeof sc==='number',col=!has?'var(--di)':sc<=15?'var(--gr)':sc<=40?'var(--am)':'var(--rd)',p=has?Math.max(.035,Math.min(sc,100)/100):0;
+return '<div class="ring" style="--c:'+col+'" title="IPPure 风险分，越低越干净"><svg viewBox="0 0 62 62" width="62" height="62"><circle cx="31" cy="31" r="'+r+'" fill="none" stroke="var(--s3)" stroke-width="5"/>'+(has?'<circle cx="31" cy="31" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+(p*c).toFixed(2)+' '+c.toFixed(2)+'" transform="rotate(-90 31 31)"/>':'')+'</svg><div class="rv"><b class="mono">'+(has?sc:'—')+'</b><span>'+esc(label||'纯净度')+'</span></div></div>'}
+function spark(hist,full){var h=full?sortedHist(hist):sortedHist(hist).slice(-24);var vals=h.map(function(p){return p.ok!==false&&Number.isFinite(p.latency_ms)?p.latency_ms:null});var nums=vals.filter(function(v){return v!=null});
+if(h.length<2||nums.length<1)return '<div class="spk"><span class="lg" style="text-align:left">暂无走势</span></div>';
+var W=240,H=34,P=3,mn=Math.min.apply(null,nums),mx=Math.max.apply(null,nums),rg=mx-mn||1,step=W/(h.length-1);
+var pts=[],fails='',seg='',started=false;
+vals.forEach(function(v,i){var x=(i*step).toFixed(1);if(v==null){fails+='<line x1="'+x+'" x2="'+x+'" y1="'+(H-7)+'" y2="'+H+'" stroke="var(--rd)" stroke-width="2"/>';started=false;return}var y=(P+(1-(v-mn)/rg)*(H-2*P-6)).toFixed(1);seg+=(started?'L':'M')+x+' '+y+' ';started=true;pts.push([x,y])});
+var last=pts[pts.length-1];
+return '<div class="spk"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-label="延迟走势"><line x1="0" x2="'+W+'" y1="'+(H-0.5)+'" y2="'+(H-0.5)+'" stroke="var(--bd)"/><path d="'+seg+'" fill="none" stroke="var(--bl)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'+fails+(last?'<circle cx="'+last[0]+'" cy="'+last[1]+'" r="2.6" fill="var(--bl)"/>':'')+'</svg><div class="lg mono">'+lat(mn)+'<br>'+lat(mx)+'</div></div>'}
+/* ---------- network ---------- */
+function errText(e){return e&&e.name==='AbortError'?'请求超时，请刷新看看有没有保存':(e&&e.message)||'网络错误'}
+const navAdmin=[['nodes','节点总览','grid'],['friends','我的订阅','users'],['events','抽取记录','activity'],['infra','系统设置','settings']];
+const navFriend=[['pick','节点挑选','grid'],['guide','我的订阅与教程','book']];
+Object.assign(S,{me:null,filter:'all',sort:'group',query:'',view:'cards',logFilter:'',users:[],chosen:[],dirty:false,friendFilter:'all',session:0});
+const paths={
+ grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ table:'M3 4h18v16H3z M3 10h18 M3 15h18 M10 4v16',
+ users:'M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 4a4 4 0 0 1 0 7.5 M22 21v-2a5 5 0 0 0-3-4.6',
+ activity:'M2 12h5l3-8 4 16 3-8h5',
+ settings:'M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9 M6 4h4v4H6z M14 10h4v4h-4z M8 16h4v4H8z',
+ book:'M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14',
+ exit:'M10 4H4v16h6 M9 12h12m-5-5 5 5-5 5',
+ search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
+ plus:'M5 12h14m-7-7v14', arrow:'M4 12h16m-6-6 6 6-6 6',
+ shield:'M12 2 3 6v6q1 7 9 10 8-3 9-10V6z M8 12l3 3 5-6'
+};
+function icon(name,size=17){return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`}
+function brand(){return `<div class="wordmark"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"><defs><linearGradient id="lg1" x2="0" y2="1"><stop stop-color="#080d1f"/><stop offset=".5" stop-color="#0f1f4a"/><stop offset="1" stop-color="#2a5bd0"/></linearGradient><radialGradient id="lg2"><stop stop-color="#ffb558" stop-opacity=".9"/><stop offset="1" stop-color="#ff9d3a" stop-opacity="0"/></radialGradient></defs><rect width="512" height="512" rx="114" fill="url(#lg1)"/><circle cx="256" cy="306" r="160" fill="url(#lg2)"/><g fill="none" stroke="#fff" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"><path d="M104 250 256 116 408 250M156 296v34a68 68 0 0 0 68 68h64a68 68 0 0 0 68-68v-34"/></g><circle cx="256" cy="306" r="44" fill="#ffcb80"/></svg>URNode</div>`}
+/* 拿去卖的人不一定会删，买的人一打开就知道 */
+const FREE='URNode 是免费的。如果你是花钱买的，你被骗了。<a href="https://masterli0312.github.io/urnode/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">官网在这里</a>';
+function loginView(message=''){
+ return `<main class="login"><div class="mesh"></div><form id="login" method="post" class="glass">
+ ${brand()}<h1>节点控制台</h1><p>账号填 <b>admin</b>，口令是部署时设置的控制台口令，不是 ur.io 或 Altare 的密码。</p>
+ <label class="fld"><span>账号</span><input id="username" name="username" autocomplete="username" placeholder="admin（朋友填自己的用户名）" autocapitalize="none" maxlength="40"></label>
+ <label class="fld"><span>口令</span><div class="password"><input id="password" name="password" autocomplete="current-password" type="password" required maxlength="256" placeholder="控制台口令"><button type="button" data-act="eye" aria-label="显示或隐藏口令">${I.eye}</button></div></label>
+ <div class="login-error" id="loginError" role="alert">${esc(message)}</div>
+ <button class="btn pri full" type="submit">登录 ${icon('arrow')}</button><p class="hint" style="margin:14px 0 0">${FREE}</p></form></main>`
+}
+function mount(){const path=location.pathname;return path==='/urnode'||path.startsWith('/urnode/')?'/urnode/':'/'}
+function clearSession(msg=''){
+ clearTimeout(S.timer);S.session++;S.loadSeq++;closeSheet();
+ document.querySelectorAll('.byhand').forEach(box=>box.remove());
+ S.sub=null;S.subSeq++;S.logAll=false;S.logFilter='';
+ Object.assign(S,{me:null,data:null,kVal:'',loginUrl:'',relay:{uri:'',msg:''},add:{mode:'api_key',slot:'us',kind:'home',msg:''},qr:{title:'',url:''},srvEdit:null,pending:{},users:[],chosen:[],dirty:false,friendPicks:[],detail:null,query:'',filter:'all',friendFilter:'all',logFilter:'',err:'',kEdit:false,editId:null,editRevision:null,subShow:false,rule:{},plain:null});
+ $('#root').innerHTML=loginView(msg);
+}
+/* 这几样要等手头的检查做完，后台最多等 90 秒，页面别先喊超时 */
+const SLOW=['api/add-account','api/remove-account','api/restore'];
+async function request(path,body){
+ const opts={cache:'no-store',credentials:'same-origin',referrerPolicy:'strict-origin'};
+ if(body!==undefined)Object.assign(opts,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(S.me?.username)opts.headers={...opts.headers,'X-URNode-User':S.me.username};
+ const version=S.session;
+ const ctl=window.AbortController?new AbortController():null;
+ let timer,response,j;
+ if(ctl){opts.signal=ctl.signal;timer=setTimeout(()=>ctl.abort(),SLOW.includes(path)?200000:20000)}
+ try{
+  response=await fetch(mount()+path,opts);
+  j=await response.json().catch(e=>{if(e.name==='AbortError')throw e;return null});
+ }finally{clearTimeout(timer)}
+ if(version!==S.session)throw Error('会话已切换');
+ if(response.ok&&(!j||typeof j!=='object'||Array.isArray(j)||(body!==undefined&&typeof j.ok!=='boolean')))
+  throw Error('没收到完整的答复，请刷新后确认结果');
+ if(!response.ok||j.ok===false){
+  j=j||{};
+  if((response.status===401||(response.status===403&&j.ok!==false))&&S.me)clearSession('登录已失效，请重新登录');
+  throw Error(j.message||j.error||'请求失败 '+response.status)
+ }
+ return j
+}
+async function start(){
+ const me=await request('api/auth/me');
+ if(!me.authenticated)return clearSession();
+ history.replaceState(null,'',mount());
+ S.me=me;S.tab=me.role==='admin'?'nodes':'pick';S.err='';S.subTab='self';
+ try{S.view=localStorage.getItem('ur-view')==='table'?'table':'cards'}catch(_){}
+ $('#root').innerHTML=`<div class="workspace"><aside>${brand()}<div class="railLabel">${me.role==='admin'?'控制台':'个人中心'}</div><nav id="navigation"></nav>
+ <div class="railFoot">${icon('shield')}<div>${me.role==='admin'?'管理员':'访客'}<small>30 天免重登</small></div></div></aside>
+ <div class="canvas"><header class="topline"><h1 id="heading"></h1><span class="sync" id="sync"></span>
+ <div class="identity">${me.role==='admin'?`<button class="iconbtn" data-act="password" title="修改管理员口令">${I.lock}<span>改密码</span></button>`:''}<button class="iconbtn" data-act="theme" title="切换浅色/深色主题">${I.sun}<span>主题</span></button><b>${esc(me.display_name||me.username||'管理员')}</b><button class="logout" data-act="logout" title="退出登录" aria-label="退出登录">${icon('exit')}<span>退出</span></button></div></header>
+ <main class="content"><div id="banner"></div><section id="workspace"></section></main></div></div>`;
+ render();await load()
+}
+async function load(){
+ if(!S.me)return;
+ clearTimeout(S.timer);
+ const seq=++S.loadSeq, tab=S.tab, admin=S.me.role==='admin';
+ let changed=false;
+ try{
+  const requests=[request(admin?'api/state':'api/portal/state')];
+  if(tab==='friends')requests.push(request('api/subscription-info'),request('api/friends'));
+  if(tab==='events')requests.push(request('api/events'));
+  const [data,sub,people]=await Promise.all(requests);
+  if(seq!==S.loadSeq||!S.me)return;
+  if(!Array.isArray(data.nodes))throw Error('未收到节点状态');
+  changed=admin?sub&&(S.sub?.url!==sub.url||S.sub?.friend_url!==sub.friend_url)
+               :S.data?.sub_url!==data.sub_url||String(S.data?.selected_ids)!==String(data.selected_ids);
+  if(changed){S.plain=null;S.subShow=false}
+  S.data=data;S.lastOk=Date.now();S.err='';
+  if(!admin){
+   S.chosen=S.dirty?S.chosen.filter(id=>data.nodes.some(n=>n.id===id)):data.selected_ids.slice()
+  }else if(tab==='events'){
+   S.data.redraw_log=sub.events;
+  }else if(sub){
+   if(!S.sub||S.sub.friend_url!==sub.friend_url)S.friendPicks=sub.friend_accounts.slice();
+   S.friendPicks=S.friendPicks.filter(a=>data.nodes.some(n=>n.account===a&&n.shareable!==false&&!n.locked&&n.slot!=='east'));
+   S.sub=sub;S.users=people.friends;S.loginUrl=people.login_url;
+  }
+  if(S.plain?.nodes&&!S.plain.busy)loadPlain(S.plain.url,true);
+ }catch(e){if(seq===S.loadSeq)S.err=errText(e)}
+ if(seq===S.loadSeq&&S.me){render(!changed);schedule()}
+}
+function schedule(){clearTimeout(S.timer);if(S.me)S.timer=setTimeout(load,document.hidden?60000:busy()?5000:20000)}
+async function post(path,body,key){
+ if(key&&S.pending[key])return null;
+ const pending=S.pending,add=S.add,relay=S.relay;
+ if(key){S.pending[key]=true;render()}
+ try{return await request(path,body)}
+ catch(e){
+  if(S.pending!==pending)return null;
+  if(key==='relay')relay.msg=errText(e);
+  if(S.me){if(key==='add')add.msg=errText(e);toast(errText(e),'err')}
+  if(e&&e.name==='AbortError')load();     // 超时不等于没办成，重新读一遍
+  return null
+ }
+ finally{if(key&&pending===S.pending){delete pending[key];render()}}
+}
+function quick(sec){S.fastUntil=Date.now()+sec*1000;load()}
+function setTab(t){
+ if(!(S.me.role==='admin'?navAdmin:navFriend).some(x=>x[0]===t))return;
+ S.kEdit=false;S.tab=t;S.subShow=false;S.plain=null;render();window.scrollTo(0,0);load()
+}
+const TEMP_HOST=/\.(trycloudflare\.com|loca\.lt|ngrok(-free)?\.(app|io|dev))$/;
+const UPDATE_DOC='https://github.com/masterli0312/urnode/blob/main/docs/deploy.md#升级和备份';
+function updateBanner(){
+ const v=(S.data||{}).update;
+ if(!v||S.me.role!=='admin'||S.updateOk===v)return '';
+ try{if(localStorage.getItem('ur-update')===v)return ''}catch(_){}
+ return `<div class="banner next">${I.dl}<span class="grow">URNode ${esc(v)} 发布了，你用的是 ${esc(S.data.version)}。</span><a class="btn sm pri" href="${UPDATE_DOC}" target="_blank" rel="noopener noreferrer">怎么更新</a><button class="btn sm ghost" data-act="update-ok">知道了</button></div>`
+}
+/* 正在填字、正在选的时候，自动刷新先不动这一页，免得手机键盘和下拉框自己收起来 */
+function typing(box){const a=document.activeElement;return !!a&&(a.tagName==='SELECT'||a.name==='domain')&&box.contains(a)&&Date.now()-(S.typedAt||0)<60000}
+function render(auto){
+ if(!S.me)return;
+ const tabs=S.me.role==='admin'?navAdmin:navFriend;
+ const shortNames={nodes:'总览',friends:'订阅',events:'日志',infra:'设置'};
+ const active=tabs.find(t=>t[0]===S.tab);
+ $('#navigation').innerHTML=tabs.map(([id,title,glyph])=>`<button data-act="tab" data-t="${id}" ${S.tab===id?'aria-current="page"':''}>${icon(glyph)}<span class="navLong">${title}</span><span class="navShort">${shortNames[id]||title}</span></button>`).join('');
+ $('#heading').textContent=active[1];
+ $('#sync').innerHTML=`<i class="live ${S.err?'err':busy()?'busy':''}"></i>${S.err?'同步中断':busy()?'正在检查':S.data?'已同步 '+hm(S.data.generated_at||S.lastOk):'同步中'}`;
+ $('#banner').innerHTML=S.err?`<div class="banner err">${I.warn}<span class="grow">${esc(S.err)}</span><button class="btn sm" data-act="retry">重试</button></div>`:S.me.role==='admin'&&TEMP_HOST.test(location.hostname)?`<div class="banner warn">${I.warn}<span class="grow">你正在用临时网址打开，隧道重启后网址会变，手机也更新不了订阅。长期使用请换成固定网址。</span><a class="btn sm" href="https://github.com/masterli0312/urnode/blob/main/docs/altare.md#网址是临时的怎么办" target="_blank" rel="noopener noreferrer">怎么换</a></div>`:updateBanner();
+ if(!S.data){$('#workspace').innerHTML='<div class="empty">正在读取…</div>';return}
+ const box=$('#workspace');
+ if(auto===true&&typing(box));
+ else if(S.tab==='nodes'){
+  const focused=document.activeElement&&document.activeElement.id==='query',pos=focused?$('#query').selectionStart:0;
+  box.innerHTML=overview(S.data);
+  const query=$('#query');
+  if(focused&&query){query.focus({preventScroll:true});query.setSelectionRange(pos,pos)}
+ }else if(S.tab==='friends')box.innerHTML=friendAdminView();
+ else if(S.tab==='events')box.innerHTML=eventsView();
+ else if(S.tab==='infra'){
+  if(!S.kEdit){box.innerHTML=settingsView()+'<div id="pInfra"></div>';renderInfra()}
+ }else if(S.tab==='pick')box.innerHTML=pickView();
+ else if(S.tab==='guide')box.innerHTML=guideView();
+ if(S.sheet==='qr'&&!currentQr()){
+  closeSheet();S.qr={title:'',url:''}
+ }
+ if(S.sheet==='detail'||S.sheet==='redraw'&&!['rdIsp','rdRegion'].includes(document.activeElement?.id))renderSheet();
+ pageTitle();tick()
+}
+function pageTitle(){
+ const list=(S.data||{}).nodes||[],one=list.find(n=>n.redraw_progress),good=list.filter(n=>n.online&&n.qualified).length;
+ document.title=(one?(one.hunt?`第 ${one.hunt.why.length+1} 家 · `:'')+'正在抽 · ':good?(list.length>1?`${good} 条可用 · `:'可以用了 · '):'')+'URNode'
+}
+/* ---------- ui bits ---------- */
+var tt;
+function toast(t,kind){var el=$('#toast');el.textContent=t;el.className='toast show'+(kind==='err'?' err':'');clearTimeout(tt);tt=setTimeout(function(){el.className='toast'+(kind==='err'?' err':'')},2600)}
+/* 有的 App 内置浏览器不让网页复制：把整段亮出来，长按就能自己复制 */
+function byHand(t){var d=document.createElement('div');d.className='byhand';d.innerHTML='<div class="card"><b>这个浏览器不让自动复制</b><p>长按下面的字，全选，复制。</p><textarea readonly rows="5" class="mono"></textarea><button type="button" class="btn pri">好了</button></div>';var a=d.querySelector('textarea');a.value=t;d.querySelector('button').onclick=function(){d.remove()};document.body.appendChild(d);a.focus();a.setSelectionRange(0,t.length)}
+function copy(t){if(!t)return;const session=S.session;function fb(){if(session!==S.session)return;var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:-999px;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);var ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();if(ok)toast('已复制');else byHand(t)}
+if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(function(){toast('已复制')},fb)}else fb()}
+function openSheet(kind,title){S.sheet=kind;$('.panel').scrollTop=0;$('#shT').textContent=title;$('#sheet').hidden=false;document.body.style.overflow='hidden';renderSheet()}
+function closeSheet(){S.sheet=null;S.redraw=null;S.verify=null;S.srvEdit=null;S.relay.uri='';$('#shB').innerHTML='';$('#sheet').hidden=true;document.body.style.overflow=''}
+const AREAS=[['east','美东'],['ca','加州'],['us','美国'],['asia','亚洲'],['europe','欧洲'],['other','其他地区']];
+const ASIA='hk tw sg jp kr mo th vn my ph id kh in pk bd lk np uz tj tm ae sa qa il iq ir tr'.split(' ');
+const EUROPE='gb nl fr de se ch es it be pt ie at dk no fi is lu pl cz sk hu ro bg gr hr si rs mk al cy lt lv ee ua md by ru'.split(' ');
+function filterList(nodes){
+ const has=AREAS.filter(([id])=>nodes.some(n=>area(n)===id));
+ return [['all','全部'],...(has.length>1?has:[]),...(nodes.some(n=>n.kind==='fast')&&nodes.some(n=>n.kind!=='fast')?[['home','家宽'],['fast','低延迟']]:[]),...(nodes.some(n=>!n.same_as&&(!n.qualified||!n.online))?[['bad','仅看异常']]:[])]
+}
+function area(n){return ['east','ca','us'].includes(n.slot)?n.slot:ASIA.includes(n.slot)?'asia':EUROPE.includes(n.slot)?'europe':'other'}
+function visibleNodes(nodes){
+ const q=S.query.trim().toLowerCase();
+ const out=nodes.filter(n=>(S.filter==='all'||(S.filter==='bad'?!n.same_as&&(!n.qualified||!n.online):S.filter==='home'||S.filter==='fast'?(n.kind||'home')===S.filter:area(n)===S.filter))&&
+ (!q||[n.account,n.slot_label,n.exit?.ip,n.exit?.org,n.exit?.city,n.exit?.region,n.location_name].join(' ').toLowerCase().includes(q)));
+ const key=n=>n.same_as?Infinity:S.sort==='score'?(Number.isFinite(n.ai_score)?-n.ai_score:Infinity):S.sort==='warm'?(n.warm_p50_ms??Infinity):S.sort==='fraud'?(n.exit?.fraudScore??Infinity):(AREAS.findIndex(x=>x[0]===area(n))*2+Number(!n.locked));
+ return out.sort((a,b)=>(key(a)-key(b))||0)
+}
+function pills(list,act,selected){return `<div class="pills">${list.map(([k,v])=>`<button data-act="${act}" data-t="${k}" aria-pressed="${k===selected}">${v}</button>`).join('')}</div>`}
+function overview(d){
+ const own=d.nodes.filter(n=>!n.same_as),total=own.length, up=own.filter(n=>n.online).length, ref=d.reference||{};
+ const deadPinned=own.filter(n=>!n.online&&!n.redraw_progress&&(n.pinned||n.locked));
+ const deadFree=own.filter(n=>(!n.online||!n.qualified)&&!n.pinned&&!n.locked&&!n.redraw_progress);
+ if(!total)return onboarding(d);
+ if(d.nodes.length===1&&!S.full)return simpleHome(d);
+ const good=d.nodes.filter(n=>n.online&&n.qualified),fl=filterList(d.nodes);
+ if(!fl.some(x=>x[0]===S.filter))S.filter='all';
+ const stats=[['可用节点',good.length,'/ '+total],['家宽',good.filter(n=>n.kind!=='fast').length,'个'],
+  ['低延迟',good.filter(n=>n.kind==='fast').length,'个'],['在线率',Math.round(100*up/total)+'%',up+'/'+total],['下次检查','—','']];
+ let warnHtml=good.length&&!S.nextDone?`<div class="banner next">${I.qr}<span class="grow">节点可以用了。下一步：把订阅导入手机或电脑上的 Clash。</span><button class="btn sm pri" data-act="tab" data-t="friends">去导入</button><button class="btn sm ghost" data-act="next-done">不再提示</button></div>`:'';
+ if(d.sub_outdated)warnHtml+=`<div class="banner next">${I.qr}<span class="grow">手机上还没有「低延迟」这一组。在 App 里更新一次订阅就有了，以后不用再管。</span></div>`;
+ d.nodes.filter(n=>n.key_bad).forEach(n=>{warnHtml+=`<div class="banner warn">${I.warn}<span class="grow">${esc(n.account)} 的 API Key 失效了，断了就换不了。去 ur.io 新建一个，贴进来就好。</span><button class="btn sm pri" data-act="rekey" data-a="${esc(n.account)}">换个 Key</button></div>`});
+ [...new Set(d.nodes.map(n=>n.same_as).filter(Boolean))].forEach(k=>{const t=d.nodes.filter(n=>n.same_as===k).map(n=>n.account);
+  warnHtml+=`<div class="banner warn">${I.warn}<span class="grow">${esc(t.length>3?t.slice(0,2).join('、')+' 等 '+t.length+' 个名字':t.join('、'))}和「${esc(k)}」是同一个 ur.io 账号，先停着没抽。免费账号同时只能开一条，都去抽会互相删掉。想几个地区一起用，要再注册 ur.io 账号。</span><button class="btn sm pri" data-act="drop-twins" data-a="${esc(k)}" ${isPending('drop-twins')?'disabled':''}>移除${t.length>1?'这 '+t.length+' 个':' '+esc(t[0])}</button></div>`});
+ warnHtml+=shareAsk(d);
+ if(deadPinned.length){warnHtml+=`<div class="banner warn">${I.warn}<span class="grow">有 ${deadPinned.length} 个你停掉的节点现在连不上（${deadPinned.map(n=>esc(n.account)).join('、')}），不会自己换。</span>${deadPinned.some(n=>!n.locked)?`<button class="btn sm pri" data-act="revive" ${isPending('revive')?'disabled':''}>让它们接着抽</button>`:''}</div>`}
+ return `<div class="kpis">${stats.map(([k,v,unit],i)=>`<div><small>${k}</small><b class="${i===2?'g':''}" ${i===4?'id="cd"':''}>${esc(v)}</b> <em>${esc(unit)}</em></div>`).join('')}</div>
+ <div class="baseline"><span>${d.nodes.some(n=>n.slot==='east')?`美东按离 <b>${esc(ref.city)}</b> 的远近挑`:'每 '+Math.round((d.rules?.probe_interval_s||180)/60)+' 分钟检查一遍，坏了自己换，手机也跟着换'}</span>
+ <span class="tools">${d.nodes.length===1?'<button class="btn sm ghost" data-act="full">简洁视图</button>':''}<button class="btn sm" data-act="probe-all" ${d.probe_running||isPending('probe-all')?'disabled':''}>${I.bolt}检查一遍</button>${deadFree.length?`<button class="btn sm" data-act="redraw-batch" ${isPending('redraw-batch')?'disabled':''}>${I.shuffle}重抽坏掉的（${deadFree.length}）</button>`:''}<button class="btn sm" data-act="relay">${I.shuffle}前置中转${d.relay?.configured||d.relay?.airport?' · 已开':''}</button><button class="btn sm pri" data-act="add">${icon('plus',14)}接入新号</button></span></div>${warnHtml}
+ <div class="toolbar">${fl.length>1?pills(fl,'filter',S.filter):'<span></span>'}
+ <div class="tools"><label class="search">${icon('search',15)}<input id="query" type="search" aria-label="搜索节点" placeholder="账号、IP、城市" value="${esc(S.query)}"></label>
+ <select id="sort" aria-label="排序">${[['group','按地区分组'],['score','综合分'],['warm','延迟'],['fraud','风险分']].map(([k,v])=>`<option value="${k}" ${S.sort===k?'selected':''}>${v}</option>`).join('')}</select>
+ ${pills([['cards',icon('grid',15)+'卡片'],['table',icon('table',15)+'表格']],'view',S.view)}</div></div>
+ <div id="results">${results(d.nodes)}</div>`
+}
+function simpleHome(d){
+ const n=d.nodes[0],e=n.exit||{},a=esc(n.account),what=esc(n.slot_label),seen=(e.second||{}).seen||[],round=roundText(n.last_round),limit=n.slot==='east'?(d.rules||{}).east_fraud_max||8:n.slot==='ca'?10:(d.rules||{}).fraud_max||15,last=(d.redraw_log||[]).find(x=>x.account===n.account),auto=(d.rules||{}).auto_redraw!==false;
+ const btn=(act,text,cls='')=>`<button class="btn ${cls}" data-act="${act}" data-a="${a}" ${isPending('rd:'+n.account)||isPending('pin:'+n.account)?'disabled':''}>${text}</button>`;
+ const area=btn('redraw','换地区或类型'),stop=btn('stop','先停下'),now=btn('redraw-now','不等了，现在抽','pri');
+ const later=n.retry_at?`歇一会儿，大约 ${hm(n.retry_at)} 接着抽。`:'过几分钟接着抽。';
+ let icn=I.warn,cls='a',title,text,acts,warn='',top='',facts='',wait=false;
+ if(n.redraw_progress){cls='bl';icn='<span class="spin"></span>';wait=true;title=`正在抽${what}`;text='抽到为止，不用守着。页面关掉它也接着抽。';facts=`<div class="prog">${esc(progText(n.redraw_progress))}</div>`+huntHtml(n);acts=area+stop}
+ else if(n.online&&n.qualified){cls='g';icn=I.check;title='节点可以用了';text=(n.kind==='fast'?'低延迟节点，平时看看网页用，不保证是住宅。':seen.length?`住宅宽带。IPPure 之外，还有 ${seen.length} 家查过它，都没说不好。`:'住宅宽带。')+(n.key_bad?'':n.locked||n.pinned?'你让它停了，断了不会自己换。':auto?'断了它会自己再抽一条，手机几分钟内跟着换。':'自动换关着，断了要手动抽。');if(n.key_bad)warn=`<div class="banner warn">${I.warn}<span class="grow">API Key 失效了。现在这条还能用，断了就换不了。去 ur.io 新建一个，贴进来就好。</span>${btn('rekey','换个 Key','sm pri')}</div>`;top=`<div class="acts"><button class="btn pri" data-act="tab" data-t="friends">导入手机或电脑</button></div>`;acts=btn('card','晒一张')+(n.locked||n.key_bad?'':n.pinned?btn('pin','恢复自动换'):btn('redraw','换一条'))}
+ else if(n.key_bad){title='API Key 失效了';text='ur.io 不认这个 Key 了，多半是被删了。去 ur.io 新建一个，贴进来'+(n.pinned?'就好。':'就接着抽。');acts=btn('rekey','换个 Key','pri')+'<a class="btn" href="https://ur.io" target="_blank" rel="noopener noreferrer">'+I.ext+'打开 ur.io</a>'}
+ else if(n.pinned){title=n.has_proxy&&n.online?'停下了，这条不合格':n.has_proxy?'停下了，节点连不上':'停下了';text='你点了停，所以没有接着抽。';acts=btn('redraw-now','接着抽','pri')+area}
+ else if(!n.has_proxy){title=last?(auto?'还没抽到，会接着抽':'还没抽到'):'还没有开始抽';text=!auto?'自动换关着，要手动抽。':last?`${round||'这轮没碰到合格的，很正常。'}${later}`:'点下面的按钮开始。';acts=now+area+(auto&&last?stop:'')}
+ else if(!n.online&&!e.checked_at){cls='bl';icn='<span class="spin"></span>';wait=true;title='正在检查节点';text='第一次检查要一两分钟。';acts=''}
+ else if(!n.online){title='节点暂时连不上';text=auto?'可能是对方关机或断网。它会再确认两遍，真断了就自己换一条，不用管。':'可能是对方关机或断网。自动换关着，要手动抽。';acts=btn('redraw-now','马上换一条','pri')+area}
+ else if(n.kind!=='fast'&&!Number.isFinite(e.fraudScore)){title='还差一步检查';text='能连上，但 IPPure 暂时查不到它的分。先留着，下次检查再查一遍。';acts=area}
+ else{title='这条还不能用';text=`${esc(n.reason||'检查没通过')}。${auto?(n.retry_at?later:'再确认一遍，不行就自己换一条。'):'自动换关着，要手动抽。'}`;acts=now+area}
+ if(!n.redraw_progress&&e.ip&&(n.online||n.qualified)){const row=(k,v)=>v?`<div><dt>${k}</dt><dd>${v}</dd></div>`:'',w=n.sites;
+  facts=`<dl class="facts">${row('位置',esc(locText(n)))}${row('运营商',esc(e.org||''))}${row('风险分',Number.isFinite(e.fraudScore)?`${e.fraudScore}<small>越低越好，${limit} 以内算合格</small>`:'')}${row('延迟',Number.isFinite(n.warm_p50_ms)?lat(n.warm_p50_ms)+'<small>从服务器测的</small>':'')}${row('下载',w&&w.mbps?w.mbps+' Mbps<small>'+ago(w.t)+'测的</small>':'')}${row('能开什么',w?siteChips(n):n.qualified&&(d.rules||{}).site_check?`<small style="margin:0">${n.sites_old?'IP 变过，以前测的不算了，一小时内重新测':'正在测，一分钟左右出来'}</small>`:'')}</dl>`}
+ return `${warn}<section class="card simple s-${cls}"><div class="stateIcon">${icn}</div><h2>${title}</h2><p>${text}</p>${top}${facts}${acts?`<div class="acts">${acts}</div>`:''}</section>${wait?'':shareAsk(d)}
+ ${n.online&&n.qualified?`<p class="foot">${followText(d)}</p>`:''}
+ <button class="btn ghost full" data-act="full">查看详细数据，或添加更多账号</button>`
+}
+/* 手机上的 Clash 会自己来取新节点。别的 App 不会，要手动更新一次订阅 */
+function removeText(acc){
+ const n=findNode(acc)||{},rest=(S.data.nodes||[]).filter(x=>x.account!==acc);
+ return `把 ${acc} 从这里移除？手机上会少这一条。ur.io 那边的账号不受影响，以后还能接回来。`+
+  (n.kind==='fast'||!rest.some(x=>x.kind==='fast')?'':rest.every(x=>x.kind==='fast')?'\n\n这是最后一条家宽。移除以后，手机平时上网和打开 AI 只剩低延迟节点可走，那些可能是机房，分享给朋友的也一样。不想这样，就先接入新的家宽，再来移除它。':'\n\n这条要是分享给了朋友，他那份里又没有别的家宽能用，就会自动走低延迟节点，可能是机房。')
+}
+function followText(d){
+ return d.list_taken?`手机上的 Clash 会自己换节点，不用重新导入。上次来取是 ${ago(d.list_taken)}。`:'导入 Clash 以后，节点断了、换了，手机几分钟内自己跟上，不用重新导入。用别的 App 的，换了以后在 App 里更新一次订阅。'
+}
+const WHY={hosting:'是机房',broadcast:'挂着当地的名，机器不在那儿',dead:'连不上',risk:'风险分太高',listed:'被别的信誉库点名',jump:'转头换了 IP',region:'地方不对',slow:'太慢',review:'没查清楚'};
+function tally(why){
+ const bad=(why||[]).filter(x=>WHY[x]),by={};bad.forEach(x=>by[x]=(by[x]||0)+1);
+ return {n:bad.length,text:bad.length===1?WHY[bad[0]]:Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${v} 家${WHY[k]}`).join('，')}
+}
+function roundText(r){const t=tally((r||{}).why);return t.n?`刚才试了 ${t.n} 家${t.n===1?'，':'：'}${t.text}。`:''}
+function span(sec){return sec<100?Math.max(10,Math.round(sec/10)*10)+' 秒':Math.round(sec/60)+' 分钟'}
+/* 抽的时候让人心里有数：试了几家、为什么不要、一般要几家 */
+function huntHtml(n){
+ const h=n.hunt;if(!h)return '';
+ const t=tally(h.why),out=[];
+ if(t.n)out.push(`已经试了 ${t.n} 家${t.n===1?'，':'：'}${t.text}。`);
+ if(h.per)out.push(`${esc(n.slot_label)}平均 ${Math.max(1,Math.round(h.per))} 家出一条${h.avg_s?`，一般 ${span(h.avg_s)}左右`:''}。`);
+ if(t.n>=12&&t.n>=3*(h.per||4))out.push('这会儿这里不太好抽。可以放着让它慢慢抽，也可以先换个地区用着。');
+ return `<p class="hunt">${out.join('')||'一家一家试，合格的才留下。'}${h.sec>=60?`<small>抽了 ${span(h.sec)}</small>`:''}</p>`
+}
+function siteChips(n,small){
+ const s=n.sites;if(!s)return '';
+ const text=x=>small?x.name.replace(' Premium',''):x.name==='Google'?(x.ok?'Google 不弹验证码':'Google 要点验证码'):x.name+(x.ok?(x.name==='Netflix'&&x.note?'（'+x.note+'）':''):' 打不开');
+ return `<div class="sites${small?' small':''}">${s.list.filter(x=>x.ok!==null&&!(small&&x.ok&&x.name==='Google')).map(x=>`<span class="${x.ok?'y':'n'}">${x.ok&&!small?I.check:''}${esc(text(x))}</span>`).join('')}</div>`
+}
+function speed(n){return n.sites&&n.sites.mbps?esc(n.sites.mbps)+' Mbps':'—'}
+/* 自愿分享：默认不发，问一次，不答应就不再提 */
+function shareAsk(d){
+ if((d.rules||{}).share!==null||!d.nodes.some(n=>n.last_round&&n.last_round.ok))return '';
+ return `<section class="card shareAsk"><b>让后来的人少抽几次？</b><p>愿意的话，以后每抽完一轮，它会把结果匿名记一笔：哪个国家、抽了几次、抽没抽到。记得多了，大家就知道哪里好抽。不发 IP、城市和账号，也不会多抽一次。</p><div class="acts"><button class="btn pri" data-act="share-on">愿意</button><button class="btn" data-act="share-off">不用了</button><button class="btn ghost" data-act="share-see">看看会发什么</button></div></section>`
+}
+function shareView(){
+ const x=S.share;if(!x)return '<div class="hint">正在读取…</div>';
+ const r=x.last?x.last.report:x.sample,on=x.on===true;
+ return `<p class="hint" style="margin-top:0">${x.last?`上次发出去的（${md(x.last.t)}），一个字不多：`:r?'这是你刚抽完的一轮。开了以后，发出去的就是这些：':'抽完一轮之后，这里会显示要发的内容。'}</p>
+ ${r?`<pre class="codebox mono">${esc(JSON.stringify(r,null,1).replace(/\{\s+([^{}]*?)\s+\}/g,(_,b)=>'{ '+b.replace(/\s*\n\s*/g,' ')+' }'))}</pre>`:''}
+ <ul class="plainlist"><li><b>有的：</b>地区和类型、抽了几次、每次碰到什么、花了多久。抽到的那条，加上风险分、延迟、运营商、能开哪些网站和下载速度。</li>
+ <li><b>没有的：</b>IP、城市、账号、Key、口令、这个控制台的网址。</li>
+ <li><b>发到哪：</b>一个<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">公开的 ntfy 频道</a>，谁都能看，官网从那里汇总。ntfy 会看到这台服务器的 IP，和打开普通网站一样，公开的内容里没有。</li>
+ <li><b>不影响你用：</b>本来就要抽的才记，不会多抽；发不出去就算了，不重试。</li></ul>
+ <div class="acts"><button class="btn ${on?'dan':'pri'}" data-act="${on?'share-off':'share-on'}">${on?'不发了':'愿意，开始发'}</button><button class="btn ghost" data-act="close">关闭</button></div>`
+}
+function onboarding(d){
+ if(d.setup_busy)return `<section class="card simple s-bl"><div class="stateIcon"><span class="spin"></span></div><h2>正在接入你的账号</h2><p>用部署时填的 API Key 连接 ur.io，一般一分钟内完成，然后自动开抽。先不用做任何事。</p></section>`;
+ const step=(n,title,text,btn)=>`<li><i>${n}</i><div class="grow"><b>${title}</b><p>${text}</p>${btn}</div></li>`;
+ return `${d.setup_error?`<div class="banner err">${I.warn}<span class="grow">自动接入没成功：${esc(d.setup_error)}。处理好后，点下面的「接入新号」再试。</span></div>`:''}
+ <section class="card onboard"><h2>三步拿到第一个节点</h2><ol>
+ ${step(1,'拿一个 API Key','到 ur.io 用邮箱注册免费账号，在账号页新建 API Key。它只显示一次，先复制好。','<a class="btn" href="https://ur.io" target="_blank" rel="noopener noreferrer">'+I.ext+'打开 ur.io</a>')}
+ ${step(2,'选地区，粘贴 Key','不确定就选「美国」和「家宽」。粘贴完它自己开始抽，抽到合格的才停。','<button class="btn pri" data-act="add">'+icon('plus',14)+'接入新号</button>')}
+ ${step(3,'导入 Clash','抽到后按页面上的步骤导入手机。以后换了节点，订阅地址也不变。','')}
+ </ol></section>`
+}
+function results(nodes){
+ const list=visibleNodes(nodes);
+ if(!list.length)return '<div class="card empty">没有匹配的节点，请调整筛选或搜索内容。</div>';
+ if(S.view==='table')return nodeTable(list);
+ if(S.sort!=='group'||list.length<=6)return `<div class="nodegrid">${list.map(nodeCard).join('')}</div>`;
+ return AREAS.map(([id,title])=>{
+  const group=list.filter(n=>area(n)===id);
+  return !group.length?'':`<section class="region"><h2><i class="keyline ${id}"></i>${title}<em>${group.length}</em><span></span></h2><div class="nodegrid">${group.map(nodeCard).join('')}</div></section>`
+ }).join('')
+}
+function nodeStatus(n){
+ const cls=n.same_as?'':n.redraw_progress?'bl':n.online?(n.qualified?'g':'a'):'r';
+ const t=statusInfo(n).t;
+ return `<span class="status ${cls}"><i></i>${t}</span>`
+}
+function nodeActions(n){
+ const a=esc(n.account),good=n.online&&n.qualified,wait=isPending('rd:'+n.account)||isPending('pin:'+n.account);
+ const btn=(id,label,disabled=false)=>`<button data-act="${id}" data-a="${a}" ${disabled?'disabled':''}>${label}</button>`;
+ const list=n.same_as?[btn('rekey','换个 Key'),btn('remove','移除',isPending('rm:'+n.account))]
+  :n.redraw_progress?[btn('stop','停下',wait),btn('redraw','换地区',wait),btn('detail','详情')]
+  :[btn('probe','检查',isPending('p:'+n.account)),btn('detail','详情'),
+   ...(n.locked?[]:[n.pinned&&!good?btn('redraw-now','接着抽',wait):n.pinned?btn('pin','恢复自动换',wait):btn('stop','别再换',wait),btn('redraw',good?'换一条':'换地区',wait)]),
+   ...(n.exit?.ip&&(n.exit.verification||n.online&&n.kind!=='fast'&&!Number.isFinite(n.exit.fraudScore)||/manual/.test(n.exit.score_source||n.score_source||''))?[btn('verify','填分')]:[])];
+ return `<div class="quick">${list.join('')}</div>`
+}
+function twinText(n){return `和「${esc(n.same_as)}」是同一个 ur.io 账号，先停着没抽。换上另一个 ur.io 账号的 Key，它就会开始抽。`}
+function nodeCard(n){
+ const e=n.exit||{},a=esc(n.account),busy=n.redraw_progress,manual=e.score_source==='ippure_manual'||n.score_source==='ippure_manual';
+ const hint='最新延迟 '+lat(n.warm_ms)+' · 慢的时候 '+lat(n.warm_p95_ms)+' · 首次连接 '+lat(n.cold_ms);
+ const location=locText(n);
+ return `<article class="card node compact ${n.locked?'gold':(!n.online&&!n.same_as?'bad':'')}" title="${esc(hint)}">
+ <div class="cardtop"><b class="mono">${n.locked?'★ ':n.pinned?'◆ ':''}${a}</b><span class="slotTag ${n.kind==='fast'?'fast':''}">${esc(n.slot_label)}</span>${manual?'<span class="source">手动填的分</span>':e.cf_challenge?'<span class="a">被人机验证拦了</span>':''}${nodeStatus(n)}</div>
+ ${n.same_as?`<p class="hunt" style="margin-bottom:10px">${twinText(n)}</p>`:busy?`<div class="prog">${esc(progText(busy))}</div>${huntHtml(n)}`:`<div class="lineIp">${ring(e.fraudScore,'IPPure')}<div class="grow">
+ <button class="mono address" data-act="copy" data-v="${esc(e.ip)}" ${e.ip?'':'disabled'}>${esc(e.ip||'等待检查')}${e.ip?I.copy:''}</button>
+ <div class="city" title="${esc(location)}">${esc(location)}</div></div><div class="mini">${spark(n.history)}</div></div>${siteChips(n,true)}
+ <div class="four">${metric('延迟',lat(n.warm_p50_ms))}${metric('下载',speed(n))}${metric('IP 没变',pct(n.same_ip_pct),n.ip_changes?'a':'')}${n.kind==='fast'?metric('多出延迟',Number.isFinite(n.added_ms)?'+'+n.added_ms+'ms':'—'):metric('综合分',n.sample_count?n.ai_score??'—':'—',n.ai_score>=80?'g':'')}</div>`}
+ ${nodeActions(n)}</article>`
+}
+function nodeTable(nodes){
+ return `<div class="tableWrap"><table><thead><tr>${['节点','状态','IP / 位置','风险分','延迟','慢的时候','下载','IP 没变','连得上','能开什么','操作'].map(t=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${nodes.map(n=>{
+ const e=n.exit||{};
+ return `<tr><td class="mono">${n.locked?'★ ':n.pinned?'◆ ':''}${esc(n.account)}</td><td>${nodeStatus(n)}</td><td><button class="mono" data-act="copy" data-v="${esc(e.ip)}">${esc(e.ip||'—')}</button><small>${esc(n.same_as?'和 '+n.same_as+' 是同一个账号':n.redraw_progress?progText(n.redraw_progress):locText(n))}</small></td><td class="${scoreCls(e.fraudScore)}">${esc(e.fraudScore??'—')}</td><td>${lat(n.warm_p50_ms)}</td><td>${lat(n.warm_p95_ms)}</td><td>${speed(n)}</td><td>${pct(n.same_ip_pct)}</td><td>${pct(n.availability_pct)}</td><td>${siteChips(n,true)||'—'}</td><td>${nodeActions(n)}</td></tr>`
+ }).join('')}</tbody></table></div>`
+}
+function eventsView(){
+ const d=S.data;
+ return `<div class="sectionbar"><h2>抽取记录</h2><select id="logFilter" aria-label="按账号过滤"><option value="">全部账号</option>${[...new Set([...d.nodes,...d.redraw_log].map(n=>n.account))].map(a=>`<option ${a===S.logFilter?'selected':''} value="${esc(a)}">${esc(a)}</option>`).join('')}</select></div>`+
+ logCard({redraw_log:d.redraw_log.filter(n=>!S.logFilter||n.account===S.logFilter)})
+}
+const NOTIFY={
+ telegram:['Telegram','Bot Token','123456:ABC…','在 Telegram 找 @BotFather 发 /newbot 建一个机器人，复制 Token。然后给你的机器人随便发一条消息，再回来保存。'],
+ bark:['Bark（iPhone）','Bark 地址','https://api.day.app/你的Key/','App Store 装 Bark，打开后复制首页的地址。'],
+ ntfy:['ntfy（安卓 / iPhone）','主题名','','装 ntfy，新建订阅并填同一个主题名。知道主题名的人都能看到通知，所以别用好猜的名字。']};
+function notifyView(){
+ const N=S.notify,k=N.kind,x=NOTIFY[k],bz=isPending('notify');
+ return `<form id="notifyForm"><label class="fld"><span>发到哪里</span><select id="ntKind">${Object.keys(NOTIFY).map(i=>`<option value="${i}" ${i===k?'selected':''}>${NOTIFY[i][0]}</option>`).join('')}</select></label>
+ <div class="hint" style="margin-bottom:12px">${x[3]}</div>
+ <label class="fld"><span>${x[1]}</span><input name="value" required maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${x[2]}" value="${k==='ntfy'?esc(N.topic):''}"></label>
+ <div class="hint">通知里有节点别名、地区、城市和运营商，没有 IP、口令或订阅地址。国内服务器可能连不上 Telegram。</div>
+ <div class="acts">${(S.data.rules||{}).notify?`<button type="button" class="btn dan" data-act="notify-off" ${bz?'disabled':''}>关闭通知</button>`:'<button type="button" class="btn ghost" data-act="close">取消</button>'}<button class="btn pri" type="submit">保存并发送测试</button></div></form>`
+}
+function flagLine(flag,title,text,r){return `<div class="line"><div>${title}<small>${text}</small></div><label class="sw"><input type="checkbox" aria-label="${title}" data-flag="${flag}" ${r[flag]?'checked':''} ${isPending(flag)?'disabled':''}><i></i></label></div>`}
+/* 备份在浏览器里用 AES-GCM 加密，明文不落盘 */
+const b64=b=>{let s='';new Uint8Array(b).forEach(x=>s+=String.fromCharCode(x));return btoa(s)}, unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function backupKey(password,salt,use){
+ const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},raw,{name:'AES-GCM',length:256},false,[use])
+}
+async function sealBackup(data,password){
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const box=await crypto.subtle.encrypt({name:'AES-GCM',iv},await backupKey(password,salt,'encrypt'),new TextEncoder().encode(JSON.stringify(data)));
+ return JSON.stringify({app:'urnode-backup',v:1,salt:b64(salt),iv:b64(iv),data:b64(box)})
+}
+async function openBackup(text,password){
+ let f;try{f=JSON.parse(text)}catch(_){}
+ if(!f||f.app!=='urnode-backup'||f.v!==1)throw Error('这不是 URNode 的备份文件');
+ try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(f.iv)},await backupKey(password,unb64(f.salt),'decrypt'),unb64(f.data))))}
+ catch(_){throw Error('解不开：备份时的口令不对，或文件损坏')}
+}
+function backupView(restore){
+ if(!window.crypto?.subtle)return `<div class="hint">文件里有账号凭据，要先加密，浏览器只在 https 网址或本机网址下肯做。到装着 URNode 的那台机器上打开 <span class="mono">http://127.0.0.1:${esc(location.port||'80')}</span>，就能操作。</div>`;
+ const pw=(name,label)=>`<label class="fld"><span>${label}</span><input name="${name}" type="password" required maxlength="256" autocomplete="off"></label>`;
+ return restore?`<form id="restoreForm"><label class="fld"><span>备份文件</span><input name="file" type="file" accept=".json,application/json" required></label>
+ ${pw('old','备份那时的登录口令')}${pw('password','这里现在的登录口令')}
+ <div class="confirm">先停掉旧的那台。两边同时用一个 URnetwork 账号，会互相顶掉节点。这里已有的账号和设置会被替换，登录口令不变。</div><button class="btn pri full" type="submit">恢复</button></form>`
+ :`<form id="backupForm">${pw('password','登录口令')}<div class="hint">文件里有账号凭据，用这个口令加密。恢复时要填同一个口令，忘了就打不开。</div><button class="btn pri full" type="submit">下载备份</button></form>`
+}
+function settingsView(){
+ const r=(S.data||{}).rules||{};
+ return `<section class="card preferences"><h2>系统设置</h2>
+ <div class="line"><div>URNode ${esc((S.data||{}).version||'')}<small>${FREE}。只给个人用，<b>禁止商用，禁止滥用</b>。问题和建议请到 GitHub 提。觉得好用，欢迎顺手点个 Star。</small></div><a class="btn" href="https://github.com/masterli0312/urnode" target="_blank" rel="noopener noreferrer">${I.ext}GitHub</a></div>
+ ${flagLine('update_check','新版本提醒','每天看一次 GitHub 上的版本号，不发送你的任何信息。',r)}
+ <div class="line"><div>坏了自动换<small>每 3 分钟检查一遍。连不上或不合格的，自己去抽下一条，抽到为止。你停掉的不动。</small></div><label class="sw"><input type="checkbox" aria-label="坏了自动换" data-act="auto" ${r.auto_redraw?'checked':''} ${isPending('auto_redraw')?'disabled':''}><i></i></label></div>
+ ${flagLine('second_check','多问三家','IPPure 说合格后，再问 proxycheck、IP2Location 和 ip-api。有一家说是代理或机房，就换下一条。',r)}
+ ${r.share===undefined?'':`<div class="line"><div>匿名分享抽取结果<small>${r.share?'已开。每抽完一轮记一笔，不含 IP、城市和账号。':'默认不发。开了以后每抽完一轮记一笔，帮后来的人少抽几次。'}</small></div><button class="btn" data-act="share-see">${r.share?'看看发了什么':'看看会发什么'}</button></div>`}
+ <div class="line"><div>节点通知<small>${r.notify?'已开启，发到 '+esc(NOTIFY[r.notify]?.[0]||r.notify)+'。':'节点断了超过 10 分钟、恢复了或新抽到，都发到你手机上。'}</small></div><button class="btn" data-act="notify">${r.notify?'修改':'开启'}</button></div>
+ <div class="line"><div>备份与恢复<small>换服务器时，把账号、设置、朋友和订阅链接一起搬走。文件用登录口令加密。</small></div><span class="tools"><button class="btn" data-act="backup">备份</button><button class="btn" data-act="restore">恢复</button></span></div>
+ <div class="line"><div>登录口令<small>登录时用户名填 <span class="mono">admin</span> 或留空。改完口令，其他已登录的设备会退出。</small></div><button class="btn" data-act="password">修改口令</button></div>
+ <div class="line"><div>重置订阅地址<small>怀疑链接漏出去了就点它。旧链接马上失效，手机上要重新导入新的。</small></div><button class="btn dan" data-act="sub-reset" ${isPending('sub-reset')?'disabled':''}>重置</button></div></section>`
+}
+function secondHtml(e){
+ var o=e.second||{},seen=o.seen||[],bad=o.bad||[];
+ return seen.length?'<span class="bd '+(bad.length?'r':'g')+'" title="'+esc(seen.join('、'))+'">'+(bad.length?esc(bad.join('、'))+' 说是代理或机房':'另外 '+seen.length+' 家也没说不好')+'</span>':''
+}
+const LOOKUPS=[['Scamalytics','https://scamalytics.com/ip/'],['AbuseIPDB','https://www.abuseipdb.com/check/'],['Net.Coffee','https://ip.net.coffee/ip/']];
+function lookupLinks(ip){return ip?'<div class="presetrow" style="margin-top:8px"><span>自己再查：</span>'+LOOKUPS.map(function(x){return '<a class="chipbtn" href="'+x[1]+encodeURIComponent(ip)+'" target="_blank" rel="noopener noreferrer">'+x[0]+'</a>'}).join('')+'</div>':''}
+function detailView(n){
+var e=n.exit||{},pr=n.redraw_progress,st=statusInfo(n),a=esc(n.account),ca=isCA(n);
+var source=e.score_source||n.score_source,manual=source==='ippure_manual',verified=manual||source==='ippure',ref=source==='proxycheck';
+var sourceLabel=manual?'手动填的分':verified?'IPPure':ref?'proxycheck 参考'+(typeof e.proxycheck_risk==='number'?' · '+e.proxycheck_risk:''):'还没查到分';
+if(e.ip&&!n.online)sourceLabel='上次 · '+sourceLabel;
+var canVerify=e.ip&&!pr&&(e.verification||manual||n.online&&n.kind!=='fast'&&!Number.isFinite(e.fraudScore));
+var verifyButton=canVerify?'<button class="btn sm on" data-act="verify" data-a="'+a+'">'+(e.verification||manual?'改手动填的分':'手动填分')+'</button>':'';
+var hasWarm=Number.isFinite(n.warm_ms),shown=hasWarm?n.warm_ms:n.latency_ms;
+var mainLabel=hasWarm?'延迟':Number.isFinite(n.cold_ms)?'首次连接':'粗测延迟';
+var samples=Number.isInteger(n.sample_count)?n.sample_count:0;
+var cls='card node'+(n.locked?' gold':'')+(pr?' breath':'')+(!n.locked&&!n.qualified&&!pr?' bad':'');
+var host=n.proxy_host?esc(n.proxy_host)+(n.port?':'+esc(n.port):''):'';
+var reason=e.error?'<div class="reason r">'+esc(e.error)+'</div>':'<div class="reason">'+esc(n.reason||'')+(e.checked_at?' <span style="color:var(--di)">· '+ago(e.checked_at)+'检测</span>':'')+'</div>';
+var wait=isPending('rd:'+n.account)||isPending('pin:'+n.account),act=function(id,text,off,c){return '<button class="btn sm '+(c||'')+'" data-act="'+id+'" data-a="'+a+'" '+(off?'disabled':'')+'>'+text+'</button>'};
+var check=act('probe',I.bolt+'检查',isPending('p:'+n.account)),good=n.online&&n.qualified;
+var acts='<div class="na">'+(n.locked?check:pr?act('stop',I.pin+'停下',wait)+act('redraw',I.shuffle+'换地区或类型',wait):check+(n.pinned&&!good?act('redraw-now',I.shuffle+'接着抽',wait,'pri'):n.pinned?act('pin',I.pin+'恢复自动换',wait,'on'):act('stop',I.pin+'别再自动换',wait))+act('redraw',I.shuffle+(good?'换一条':'换地区或类型'),wait))+(good?act('card',icon('grid',13)+'晒一张'):'')+(n.locked?'':act('remove',isPending('rm:'+n.account)?'正在移除…':'移除这个账号',isPending('rm:'+n.account),'ghost'))+'</div>'+(n.locked?'<div class="lockline">'+I.lock+'永久保留，不参与任何重抽</div>':'');
+return '<article class="'+cls+'">'+
+'<div class="nh"><div class="who"><div class="acc mono">'+(n.locked?'<span style="color:var(--gd)">'+I.lock+'</span>':'')+a+'</div><div class="em">'+[n.slot_label,n.isp&&'只要 '+n.isp,n.email].filter(Boolean).map(esc).join(' · ')+'</div></div><div class="tags">'+(n.locked?'<span class="bd gold">永久保留</span>':'')+(n.east_ready?'<span class="bd g">美东合格</span>':'')+(n.fixed_home?'<span class="bd g" title="断线会先接回这一户。对方下线或换 IP 时仍会变">守着同一户</span>':'')+(n.pinned&&!n.locked?'<span class="bd bl">'+I.pin+'停了，断了不会自己换</span>':'')+'<span class="bd '+st.c+'">'+esc(st.t)+'</span></div></div>'+
+(pr?'<div class="prog"><span class="spin"></span><span>'+esc(progText(pr))+'</span></div>'+huntHtml(n):'')+
+'<div class="nb">'+ring(verified?e.fraudScore:null,verified?'风险分':'没查到')+'<div class="ex">'+
+(e.ip?'<button class="ip mono" data-act="copy" data-v="'+esc(e.ip)+'" title="点击复制">'+esc(e.ip)+I.copy+'</button>':'<div class="ip mono m">暂无出口 IP</div>')+
+'<div class="loc">'+(ca?'<span class="bd ca">CA</span>':'')+'<span class="t">'+esc(locText(n))+'</span></div>'+
+'<div class="asn mono">'+(e.asn?'AS'+esc(e.asn)+' ':'')+esc(e.org||'')+'</div>'+
+'<div style="display:flex;gap:6px;align-items:center;margin-top:5px;min-width:0">'+kind(e)+'<span class="host mono">'+host+'</span></div>'+
+'</div></div>'+
+'<div class="sample"><span class="bd '+(verified?'g':ref?'a':'')+'">'+esc(sourceLabel)+'</span>'+(e.cf_challenge?'<span class="bd a">被人机验证拦了</span>':'')+verifyButton+
+secondHtml(e)+'<span class="count">近 2 小时查了 '+samples+' 次</span></div>'+(n.sites?'<div style="margin-top:12px">'+siteChips(n)+'</div><p class="hint" style="margin-top:8px">'+(n.sites.mbps?'下载 '+esc(n.sites.mbps)+' Mbps · ':'')+ago(n.sites.t)+'测的，每天测一次。点「检查」会重新测。</p>':n.sites_old?'<p class="hint" style="margin-top:8px">IP 变过，能开什么、网速多少，以前测的不算了。点「检查」重新测。</p>':'')+lookupLinks(e.ip)+
+'<div class="mx">'+metric(mainLabel,lat(shown),latCls(shown),true)+
+metric('平时延迟',lat(n.warm_p50_ms))+metric('慢的时候',lat(n.warm_p95_ms),latCls(n.warm_p95_ms))+
+metric('首次连接',lat(n.cold_ms))+metric('首次连接平时',lat(n.cold_p50_ms))+metric('IP 没变',pct(n.same_ip_pct),n.ip_changes?'a':n.same_ip_pct===100?'g':'')+
+metric('连得上',pct(n.availability_pct),n.availability_pct===100?'g':samples?'a':'')+
+metric('换过 IP',samples&&Number.isFinite(n.ip_changes)?n.ip_changes+' 次':'—',n.ip_changes?'a':'')+
+(n.slot==='east'?metric('离参考城市',Number.isFinite(e.distance_km)?e.distance_km+'km':'—',Number.isFinite(e.distance_km)&&e.distance_km<=350?'g':''):n.kind==='fast'?metric('多出延迟',Number.isFinite(n.added_ms)?'+'+n.added_ms+'ms':'—'):'')+
+metric('综合分',samples&&Number.isFinite(n.ai_score)?n.ai_score+' / 100':'—',n.ai_score>=80?'g':'')+'</div>'+
+'<h3 class="trend">近两小时的延迟</h3>'+spark(n.history,true)+reason+(n.last_round&&roundText(n.last_round)?'<div class="reason">'+(n.last_round.ok?'抽到它之前：':'上一轮：')+esc(roundText(n.last_round).replace(/^刚才/,''))+'</div>':'')+'<p class="hint">综合分是 URNode 自己算的，看稳不稳、快不快和风险分，满分 100。</p>'+acts+
+'</article>';
+}
+function logCard(d){
+var L=(d.redraw_log||[]).slice().sort(function(a,b){return (dt(b.t)||0)-(dt(a.t)||0)}),show=S.logAll?L:L.slice(0,8);
+var h='<div class="card"><h3>最近 <span class="bd">'+L.length+'</span></h3>';
+if(!L.length)return h+'<div class="empty">还没有抽过</div></div>';
+h+='<ul class="log">'+show.map(function(x){var ok=/合格|成功|ok/i.test(x.result||'')&&!/不合格/.test(x.result||'');return '<li><span class="t mono">'+md(x.t)+'</span><span class="mv"><span class="mono">'+esc(x.account)+'</span> '+(x.from&&x.from!=='?'?'<span class="m">'+esc(x.from)+' → </span>':'')+esc(x.to||'?')+'</span><span class="bd '+(ok?'g':'a')+'">'+esc(x.result||'—')+'</span>'+(x.note?'<span class="nt">'+esc(x.note)+'</span>':'')+'</li>'}).join('')+'</ul>';
+if(L.length>8)h+='<button class="btn sm ghost more" data-act="log-all">'+(S.logAll?'收起':'显示全部 '+L.length+' 条')+'</button>';
+return h+'</div>';
+}
+function certDays(c){if(!c)return null;if(typeof c.days_left==='number')return c.days_left;var d=dt(c.expires_at);return d?Math.floor((d.getTime()-Date.now())/86400000):null}
+function hostCard(host){
+ const mp=host.mem_pct, dp=host.disk_pct;
+ const bar=(label,pct,text)=>`<div class="barwrap"><div class="barlbl"><span>${label}</span><span class="mono">${esc(text)}</span></div><div class="track"><div class="fill ${pct>=85?'r':pct>=70?'a':''}" style="width:${Math.min(100,pct||0)}%"></div></div></div>`;
+ return `<div class="card"><h3>这台服务器</h3>${
+  bar('内存使用',mp,`${host.mem_used_gb} / ${host.mem_total_gb} GB (${mp}%)`)+
+  bar('磁盘空间',dp,`剩余 ${host.disk_free_gb} GB / 共 ${host.disk_total_gb} GB (${dp}%)`)+
+  `<div class="sample" style="margin-top:12px"><span>负载 <b class="mono">${esc(host.load_1m??'—')}</b></span><span class="count">开机 <b class="mono">${esc(host.uptime_days??'—')} 天</b></span></div>`}</div>`
+}
+function certsCard(inf){
+ const list=[inf.node_cert].filter(c=>c&&c.domain);
+ return `<div class="card"><h3>HTTPS 域名证书</h3><div class="certlist">${list.map(c=>{
+  const d=certDays(c), cls=d==null?'':d<=3?'r':d<=14?'a':'g';
+  const expired=d==null?c.status==='danger':d<0;
+  const note=expired?`<span class="r">${c.expires_at?ymd(c.expires_at)+' ':''}证书已过期，请检查证书链并续期</span>`:c.expires_at?ymd(c.expires_at)+' 到期':'状态检查中';
+  return `<div class="certrow"><div><div class="mono" style="font-weight:600">${esc(c.domain)}</div><small>${note}</small></div><div class="days mono ${cls}">${d==null||expired?'—':d+'天'}</div></div>`
+ }).join('')||'<div class="empty">没查到证书</div>'}</div></div>`
+}
+function renderInfra(){
+var box=$('#pInfra'),d=S.data;
+if(!d){box.innerHTML='<div class="grid srvs"><div class="card empty">正在读取服务器信息…</div></div>';return}
+var inf=d.infra||{}, sv=inf.servers||[];
+var k=inf.komari||{},open=S.infraOpen==null?!!(sv.length||k.url):S.infraOpen,host=inf.host||{};
+var h='<details class="infra" '+(open?'open':'')+'><summary>我的服务器<small>可选，自己有多台机器时用来记录和监控</small></summary><div class="sectionbar"><h2>监控</h2><span class="tools"><button class="btn sm" data-act="srv-check" '+(isPending('srv-check')?'disabled':'')+'>'+I.bolt+'检查一遍</button><button class="btn sm pri" data-act="srv-add">'+icon('plus',14)+'添加服务器</button><button class="btn sm" data-act="srv-reset">清空清单</button></span></div>';
+h+='<div class="hero3">'+(host.mem_total_gb?hostCard(host):'')+certsCard(inf)+komCard(k)+'</div>';
+h+='<div class="sectionbar" style="margin-top:6px"><h2>我的服务器清单 <em>'+sv.length+' 台</em></h2></div>';
+h+='<section class="grid srvs">'+(sv.length?sv.map(srvCard).join(''):'<div class="card empty">还没有记录。点右上角「添加服务器」，把你的机器记在这里。</div>')+'</section></details>';
+box.innerHTML=h;
+box.firstChild.ontoggle=function(){S.infraOpen=this.open};
+}
+function komCard(k){
+var u=safeUrl(k.url),on=k.online===true,off=k.online===false;
+var h='<div class="card kom"><div class="top"><span class="live'+(off?' err':'')+'" style="'+(k.online==null?'background:var(--di);box-shadow:none':'')+'"></span><b style="font-size:14px">Komari 监控</b><span class="bd '+(on?'g':off?'r':'')+'">'+(on?'在线':off?'离线':'未知')+'</span>'+(typeof k.latency_ms==='number'?'<span class="mono '+latCls(k.latency_ms)+'" style="font-size:12px;margin-left:auto">'+lat(k.latency_ms)+'</span>':'')+'</div>';
+if(S.kEdit){h+='<input id="kIn" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://monitor.example.com" value="'+esc(S.kVal)+'"><div class="na"><button class="btn sm ghost" data-act="k-cancel">取消</button><button class="btn sm pri" data-act="k-save" '+(isPending('kom')?'disabled':'')+'>保存新地址</button></div>'}
+else{h+='<div class="url mono">'+esc(k.url||'未设置地址')+'</div>'+(k.note?'<div class="note">'+esc(k.note)+(k.checked_at?' · '+ago(k.checked_at)+'检测':'')+'</div>':'')+'<div class="na">'+(u?'<a class="btn sm pri" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+I.ext+'打开面板</a>':'')+'<button class="btn sm" data-act="k-edit">'+I.edit+'改地址</button></div>'}
+return h+'</div>';
+}
+function srvCard(s){
+var usage=s.usage||'',free=/空闲/.test(usage),danger=/红线|勿动|别动/.test((s.warn||'')+usage),main=/主力|核心|运行/.test(usage);
+var ub=danger?'r':free?'g':main?'bl':/满/.test(usage)?'a':'';
+var cu=safeUrl(s.console_url),xu=safeUrl(s.extra_url),hl=s.health;
+var h='<article class="card srv'+(free?' free':'')+(danger?' danger':'')+'"><div class="sh"><div style="min-width:0"><div class="sn">'+esc(s.name||s.id)+'</div><div class="role">'+esc(s.role||'')+'</div></div><div class="tags">'+(s.region?'<span class="bd">'+esc(s.region)+'</span>':'')+'<span class="bd '+ub+'">'+esc(usage||'备用')+'</span>'+(hl?'<span class="bd '+(hl.online?'g':'r')+'">'+(hl.online?(hl.latency_ms?hl.latency_ms+'ms':'在线'):'离线')+'</span>':'')+'</div></div>';
+h+='<div class="spec mono">'+esc(s.spec||'未填配置')+'</div><div class="ft">'+esc(s.free_tag||'')+'</div>';
+if(s.ssh)h+='<button class="ssh mono" data-act="copy" data-v="'+esc(s.ssh)+'" title="点击复制 SSH 命令">'+I.term+'<span>'+esc(s.ssh)+'</span>'+I.copy+'</button>';
+if(s.warn)h+='<div class="warn '+(danger?'r':'a')+'">'+I.warn+'<span>'+esc(s.warn)+'</span></div>';
+h+='<div class="na">'+(cu?'<a class="btn sm pri" href="'+esc(cu)+'" target="_blank" rel="noopener noreferrer">'+I.ext+'后台</a>':'')+(xu?'<a class="btn sm" href="'+esc(xu)+'" target="_blank" rel="noopener noreferrer">'+I.ext+'入口</a>':'')+'<button class="btn sm" data-act="srv-edit" data-id="'+esc(s.id)+'">'+I.edit+'编辑</button><button class="btn sm dan" data-act="srv-del" data-id="'+esc(s.id)+'">删除</button></div>';
+return h+'</article>';
+}
+/* ---------- routing rules + subscriptions ---------- */
+function customRulesCard(){
+ const rules=((S.data||{}).rules||{}).custom_rules||[];
+ const presets=['muse.ai','poe.com','cursor.com','grok.com','perplexity.ai'];
+ return `<section class="card" style="margin-top:16px">${more('rules',`指定某个网站怎么走 <em>${rules.length} 条</em>`,`
+ <p class="hint" style="margin-top:0">某个网站走错了地方，或者国内网站被代理拖慢了，把域名加到这里。改完要在 App 里更新一次订阅。</p>
+ <form id="ruleForm" class="ruleadd"><input name="domain" required placeholder="输入域名，例如 example.com" value="${esc(S.rule.domain)}"><select name="target" aria-label="目标分组">${[['AI','走「AI」分组'],['美东','走「美东」分组'],['DIRECT','直连，不走节点']].map(([v,t])=>`<option value="${v}" ${v===S.rule.target?'selected':''}>${t}</option>`).join('')}</select><button class="btn pri" type="submit">添加规则</button></form>
+ <div class="presetrow"><span>快捷添加：</span>${presets.map(p=>`<button type="button" class="chipbtn" data-act="rule-preset" data-v="${p}">+ ${p}</button>`).join('')}</div>
+ <div class="rulelist">${rules.length?rules.map(r=>`<div class="ruleitem"><span class="mono">${esc(r.domain)}</span><span class="bd ${r.target==='DIRECT'?'g':r.target==='美东'?'gold':'bl'}">${esc(r.target)}</span><button class="btn sm dan" data-act="rule-del" data-v="${esc(r.domain)}">删除</button></div>`).join(''):'<div class="empty">还没有加过。ChatGPT、Gemini 和国内常见网站已经内置了</div>'}</div>`)}</section>`
+}
+function linkBox(url){
+ var text=S.subShow?url:url.replace(/\/([sf])\/[^/]+/,'/$1/••••••');
+ return '<div class="subbox"><span class="mono">'+esc(text)+'</span><button class="btn sm" data-act="sub-toggle">'+I.eye+(S.subShow?'隐藏':'显示')+'</button></div>';
+}
+function friendAdminView(){
+ const people=S.users.map(f=>{
+  const button=(action,text,cls='')=>`<button class="btn sm ${cls}" data-act="person-${action}" data-id="${f.id}">${text}</button>`;
+  return `<article class="person"><div class="row"><span class="avatar">${esc(Array.from(f.display_name||f.username)[0])}</span>
+  <div class="grow"><b>${esc(f.display_name||f.username)}</b><small>@${esc(f.username)} · ${md(f.created_at)}</small></div>
+  <span class="bd ${f.enabled?'g':'a'}">${f.enabled?'启用':'已停用'}</span></div>
+  <p>授权范围　${esc(f.restricted?f.allowed_accounts.join('、')||'无可用授权':'所有可分享节点')}</p>
+  <p>当前选择　${esc(f.selected_accounts.join('、')||'暂未选择')}</p>
+  <div class="tools">${button('edit','编辑 / 改口令')}${button('copy','复制订阅')}${button('qr','二维码')}${button('reset','重置链接')}${button('toggle',f.enabled?'停用':'启用')}${button('delete','删除','dan')}</div></article>`
+ }).join('');
+ return `<div class="split"><div><section class="card"><h2>导入到手机或电脑</h2><div id="subPanel">${subscriptionView()}</div></section>${customRulesCard()}</div>
+ <section class="card"><div class="sectionbar"><h2>朋友账号 <em>${S.users.length}</em></h2><button class="btn pri" data-act="person-add">${icon('plus')}新建账号</button></div>
+ <div class="linkrow"><span class="mono">${esc(S.loginUrl||'')}</span><button class="btn sm" data-act="copy" data-v="${esc(S.loginUrl)}">复制登录地址</button></div>${reachNote(S.loginUrl,true)}
+ <p class="hint">朋友用自己的账号登录，自己挑节点，各有各的订阅。点「二维码」可以直接让对方扫。</p>
+ ${people||'<div class="empty">还没有。点「新建账号」，朋友就能自己登录、自己挑节点。</div>'}</section></div>`
+}
+const more=(key,title,body)=>`<details class="fold" data-k="${key}" ${S.open[key]?'open':''}><summary>${title}</summary>${body}</details>`;
+const DEVICES={
+ android:['安卓','Clash Meta','https://github.com/MetaCubeX/ClashMetaForAndroid/releases/latest','免费。下载名字里带 <b>arm64-v8a</b> 的安装包，近几年的手机基本都是它。','配置 → ＋ → 从 URL 导入','选中刚导入的配置，回到首页点「启动」。'],
+ ios:['iPhone','Clash Mi','https://apps.apple.com/us/app/clash-mi/id6744321968','免费。<b>国区 App Store 没有</b>，要用港区、台区或美区账号下载。','我的配置 → ＋ → 添加配置链接','选中刚导入的配置，回到首页打开连接。'],
+ pc:['电脑','Clash Verge Rev','https://github.com/clash-verge-rev/clash-verge-rev/releases/latest','免费，支持 Windows、macOS 和 Linux。','订阅 → 粘贴链接 → 导入','点一下选中刚导入的订阅，再打开「系统代理」。']};
+/* 链接是照着打开控制台的网址来的：本机的手机打不开，内网的出了门打不开，先说清楚。out 是要发给别人的 */
+function reachNote(url,out){
+ let host='';try{host=new URL(url).hostname}catch(e){}
+ const here=/^(127\.|localhost$|\[::1)/.test(host),home=/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+ const warn=(text,at)=>`<div class="banner warn">${I.warn}<span class="grow">${text}<a href="https://github.com/masterli0312/urnode/blob/main/docs/deploy.md#${at}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">怎么弄</a></span></div>`;
+ if(out)return here||home?warn((here?'这个网址只有这台机器打得开':'这个网址只有连着你家 Wi-Fi 才打得开')+'，外面的朋友用不了。要分享给他们，先给控制台绑个域名。','docker-compose'):'';
+ if(here)return S.dev==='pc'?'':warn('你是在本机打开的，这个链接手机连不上。让手机和这台机器连同一个 Wi-Fi，用内网 IP 打开控制台，再来导入。','装在家里手机也要用');
+ return home?'<p class="hint" style="margin:0 0 14px">这是家里的内网网址。出了门取不到新节点，正在用的断了，要回来再更新一次。</p>':''
+}
+/* 节点是套了 TLS 的 HTTP 代理，凭据在服务器名字里，没有用户名和密码。支持 HTTPS 代理的 App 都能用 */
+const APPS={
+ rocket:['小火箭 Shadowrocket'],
+ clash:['Stash、NekoBox、v2rayN、Hiddify、Karing','sub.yaml?full=1&app=other','在 App 里新建订阅，粘贴链接。v2rayN 保留默认核心设置，可能只显示一份 mihomo 配置。导入后选中它，试着打开网页。'],
+ singbox:['sing-box 官方 App','singbox.json','在 App 里新建配置，类型选「远程」，粘贴这个链接。按 1.12 起的格式写，未逐版试过。'],
+ surge:['Surge','surge.txt','在配置的 <b>[Proxy Group]</b> 里加一行，规则里选 URNode 这个组。',u=>`URNode = select, policy-path=${u}, update-interval=3600`],
+ loon:['Loon','surge.txt','添加「节点订阅」，粘贴这个链接。'],
+ quanx:['圈 X（Quantumult X）','quanx.txt','在配置的 <b>[server_remote]</b> 里加一行。',u=>`${u}, tag=URNode, update-interval=3600, enabled=true`],
+ other:['别的，我自己填']};
+function currentQr(){
+ const admin=S.me.role==='admin',url=admin?S.sub?.url:S.data.selected_ids.length&&safeUrl(S.data.sub_url);
+ const file=APPS[S.app][1],qr=S.qr.url;
+ if(url&&(qr===url||file&&qr===url.replace(/sub\.yaml$/,file)))return true;
+ return admin&&(qr===S.sub?.friend_url||S.users.some(f=>f.enabled&&f.sub_url===qr))
+}
+function otherApps(url){
+ const [,file,how,line]=APPS[S.app],link=file&&url.replace(/sub\.yaml$/,file),text=line?line(link):link,copyBtn=(v,name)=>`<button class="btn sm" data-act="copy" data-v="${esc(v)}">${I.copy}${name}</button>`;
+ const plain=S.plain&&S.plain.url===url?S.plain:null;
+ const hand=`<p>新建一个节点，类型选 <b>HTTPS</b>（有的 App 是选 HTTP，再打开 TLS），填服务器和端口。<b>没有用户名和密码，空着就行。</b>证书验证保持打开。安卓的 v2rayNG 填不了这一种，换 Clash Meta 或 NekoBox。</p>
+ ${plain&&plain.nodes?plain.nodes.map(n=>`<div class="byapp"><b>${esc(n.name)}</b><div><span class="mono">${esc(n.server)}</span>${copyBtn(n.server,'复制服务器')}</div><div><span>端口 <span class="mono">${n.port}</span></span>${copyBtn(String(n.port),'复制端口')}</div></div>`).join('')+`<div class="acts"><button class="btn" data-act="plain" data-v="${esc(url)}">换过节点了，重新取</button></div>`:`<div class="acts"><button class="btn pri" data-act="plain" data-v="${esc(url)}" ${plain&&plain.busy?'disabled':''}>${plain&&plain.busy?'正在取…':'显示服务器和端口'}</button></div>${plain&&plain.msg?`<p class="hint" role="alert">${esc(plain.msg)}</p>`:''}`}`;
+ return `<label class="appPick">你用的 App<select id="appPick">${Object.entries(APPS).map(([k,v])=>`<option value="${k}" ${S.app===k?'selected':''}>${v[0]}</option>`).join('')}</select></label>
+ ${file?`<p style="margin-bottom:10px">${how}</p>${linkBox(text)}<div class="acts"><button class="btn pri" data-act="copy" data-v="${esc(text)}">${I.copy}${line?'复制这一行':'复制链接'}</button>${line?'':`<button class="btn" data-act="show-qr" data-v="${esc(link)}" data-title="用 App 扫码">${I.qr}显示二维码</button>`}</div>`:hand}
+ <div class="appNotes"><b>用之前知道这几件事</b><ul><li>服务器地址和订阅链接都含凭据，别发给别人。这里不走前置中转，节点只支持 TCP，不支持 UDP。</li>
+ <li>节点换了，${file?'在 App 里更新订阅。遇到 503，等有合格节点再更新':'回这里看新地址，重新填一次'}。</li>
+ <li>${S.app==='clash'?'有的 App 会用订阅里的分流规则，只读节点的 App 要自己设规则。':S.app==='singbox'?'内网和识别到的 .cn 域名直连'+(S.me.role==='admin'?'，也会带上你指定直连的域名':'')+'。没有单独的 AI 分组，自动选可能跨国。':'这里只有节点。哪些网站走节点，在你的 App 里设。'}</li>
+ <li>${file?'用过家宽后，家宽全断时会等它恢复。急用可选「别的，我自己填」，低延迟节点可能是机房。':'名字里写着「低延迟」的可能是机房，写着「家宽」的才是住宅。'}</li>
+ <li>这些写法是照各家的说明做的，还没在每个 App 上试过。不行就<a href="https://github.com/masterli0312/urnode/issues" target="_blank" rel="noopener noreferrer">告诉我们</a>，先用「自己填」。</li></ul></div>`
+}
+async function loadPlain(url,auto=false){
+ const session=S.session,mine=S.plain={url,busy:true,nodes:auto?S.plain.nodes:null};
+ if(!auto)render();
+ let nodes=null,msg='';
+ try{
+  const j=await request(url.split('/').slice(-3,-1).join('/')+'/plain.json');
+  if(Array.isArray(j.nodes)&&j.nodes.length)nodes=j.nodes;
+  else msg='还没有能用的节点，抽到了再来'
+ }catch(e){msg='没取到，请稍后再试。'+(e.name==='AbortError'?'请求超时':errText(e))}
+ if(session!==S.session||S.plain!==mine)return;
+ S.plain={url,nodes,msg};
+ if(!auto||JSON.stringify(nodes)!==JSON.stringify(mine.nodes))render()
+}
+function importSteps(url,friend){
+ const tabs=`<div class="seg subtabs">${[...Object.entries(DEVICES).map(([k,v])=>[k,v[0]]),['other','别的 App']].map(([k,name])=>`<button data-act="dev" data-t="${k}" class="${S.dev===k?'on':''}" aria-pressed="${S.dev===k}">${name}</button>`).join('')}</div>${reachNote(url)}`;
+ if(S.dev==='other')return tabs+otherApps(url);
+ const [,app,href,note,path,on]=DEVICES[S.dev],here=S.dev===HERE,u=esc(url);
+ const copyBtn=cls=>`<button class="btn ${cls}" data-act="copy" data-v="${u}">${I.copy}复制链接</button>`;
+ const step=(i,title,text,body='')=>`<li><i>${i}</i><div class="grow"><b>${title}</b><p>${text}</p>${body}</div></li>`;
+ const install=(text,body)=>step(2,'导入订阅',text+'如果提示 503，等节点可用后再试。',body);
+ return `${tabs}
+ <ol class="guide">${step(1,'装 '+app,note+'只是推荐，用惯了别的，点上面的「别的 App」。',`<a class="btn" href="${href}" target="_blank" rel="noopener noreferrer">${I.dl}去下载</a>`)}
+ ${here?install(`点「一键导入」。没反应就复制链接，在 App 里打开「${path}」粘贴。`,`<div class="acts"><a class="btn pri" href="clash://install-config?url=${encodeURIComponent(url)}&amp;name=URNode">${I.ext}一键导入</a>${copyBtn('')}</div>`)
+  :S.dev==='pc'?install(`在电脑的浏览器里打开这个控制台，登录后点「一键导入」。也可以把链接复制过去，在「${path}」里粘贴。`,`<div class="acts">${copyBtn('pri')}</div>`)
+  :install(`用手机上的 ${app} 扫码。扫不了就把链接复制到手机，在「${path}」里粘贴。`,`<div class="acts"><button class="btn pri" data-act="show-qr" data-v="${u}" data-title="用手机上的 ${app} 扫码">${I.qr}显示二维码</button>${copyBtn('')}</div>`)}
+ ${step(3,'打开连接',on+(S.dev==='pc'?'':'第一次会问要不要允许 VPN，点允许。'))}
+ ${!here?step(4,'看看成了没有','在那台设备上打开 <b>ippure.com</b>，能看到出口城市和是不是住宅。'):step(4,'看看成了没有','打开下面任意一个，能看到出口城市和是不是住宅。',`<div class="acts"><a class="btn" href="https://ippure.com" target="_blank" rel="noopener noreferrer">IPPure</a><a class="btn" href="https://ip.net.coffee/claude/" target="_blank" rel="noopener noreferrer">Claude 检测页</a></div>`)}</ol>
+ ${friend?more('offline','突然没网了怎么办','<p>等几分钟，它会自己跟上。还是不行，去「节点挑选」看看选的节点是不是离线了，换一个在线的保存。用别的 App 的，再更新一次订阅。</p>'):more('offline','突然没网了怎么办','<p>一般不用管。节点断了，这边会马上去抽新的，手机上的 Clash 每 3 分钟来取一次，自己换上。着急的话，回「总览」看一眼抽到没有，抽到了就在 App 里把订阅更新一下。</p><p>家宽全部掉线时，「家宽」和「AI」会直接断开，不会偷偷换成机房 IP。着急上网，可以在 App 里手动选「低延迟」或直连。</p>')+more('groups','「家宽」「AI」「低延迟」选哪个','<p>一般不用动，装好就能用。日常流量走「家宽」，ChatGPT、Gemini 这些走「AI」。想固定用某一条，就在对应分组里点它，它换了新的一条也还在原来的位置。</p><p>手上只有美东或香港节点时，「AI」没有可自动选的，ChatGPT 会打不开。</p>')}`
+}
+function subscriptionView(){
+if(S.sub===null)return '<div class="subbox m">正在获取订阅链接…</div>';
+if(!S.sub)return '<div class="subbox r">获取订阅链接失败</div><div class="acts"><button class="btn" data-act="retry">重试</button></div>';
+var mine=S.subTab==='self',u=S.sub.url,fu=S.sub.friend_url,curList=S.sub.friend_accounts||[],pending=isPending('friend');
+var h='<div class="seg subtabs">'+[['self','自己用'],['friend','快捷分享']].map(function(t){
+var on=t[0]===S.subTab;return '<button data-act="sub-tab" data-t="'+t[0]+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+t[1]+'</button>'}).join('')+'</div><div class="subsection">';
+if(mine){
+var block=(((S.data||{}).rules||{}).block_udp!==false);
+if(!((S.data||{}).nodes||[]).some(n=>n.online&&n.qualified))h+='<div class="banner warn">'+I.warn+'<span class="grow">还没有能用的节点。等「总览」里显示可以用了，再来导入。</span></div>';
+if((S.data||{}).list_taken)h+='<div class="banner next">'+I.check+'<span class="grow">'+followText(S.data)+'</span></div>';
+h+=importSteps(u)+more('adv','更多：订阅文件、隐私选项','<p>链接里有节点凭据，不要发给别人。</p>'+linkBox(u)+'<div class="acts"><button class="btn" data-act="show-qr" data-v="'+esc(u)+'" data-title="用另一台设备扫码">'+I.qr+'二维码</button><a class="btn" href="'+esc(u)+'?download=1" download="URNode.yaml">'+I.dl+'下载 YAML</a></div>'+
+'<div class="line"><span>拦截 STUN / QUIC<small>有些网页能借它们看到你的真实 IP，拦掉更稳妥，但不保证挡住所有泄露</small></span><label class="sw"><input type="checkbox" id="blockUdp" aria-label="拦截 STUN 和 QUIC" '+(block?'checked ':'')+(isPending('block_udp')?'disabled':'')+'><i></i></label></div>'+
+'<div class="line"><span>凭据放进请求头<small>只对普通 Clash 订阅生效。「别的 App」仍用带凭据的地址</small></span><label class="sw"><input type="checkbox" id="headerAuth" aria-label="凭据放进请求头" '+(S.data&&S.data.rules&&S.data.rules.use_header_auth?'checked ':'')+(isPending('use_header_auth')?'disabled':'')+'><i></i></label></div>')+(S.sub.script_url?more('script','给自己的程序用',''+(S.sub.proxy_url?'<p>程序里写死这个代理地址就行，节点断了、换了，后面自动接新的。<b>us</b> 可以改成 jp、tw-fast，或者账号名。程序要和 URNode 在同一台机器上。</p><pre class="codebox mono">'+esc(S.subShow?S.sub.proxy_url:S.sub.proxy_url.replace(/:[^:@]+@/,':••••••@'))+'</pre><div class="acts"><button class="btn pri" data-act="copy" data-v="'+esc(S.sub.proxy_url)+'">'+I.copy+'复制代理地址</button></div><p>也可以自己来问现在哪条能用：</p>':'<p>写爬虫、跑自动化时，直接问它现在哪条能用。换了节点，这个地址不变。</p>')+'<pre class="codebox mono">P=$(curl -fsS \''+esc(S.subShow?S.sub.script_url:S.sub.script_url.split('/').slice(0,3).join('/')+'/s/••••••/')+'proxies.txt?region=us\' | head -1)\n[ -n "$P" ] && curl -x "$P" https://api.ipify.org   # 没有能用的就停，不会漏成你自己的 IP</pre><div class="acts"><button class="btn" data-act="copy" data-v="'+esc(S.sub.script_url)+'proxies.txt">'+I.copy+'proxies.txt</button><button class="btn" data-act="copy" data-v="'+esc(S.sub.script_url)+'nodes.json">'+I.copy+'nodes.json</button><a class="btn ghost" href="https://masterli0312.github.io/urnode/dev/" target="_blank" rel="noopener noreferrer">'+I.ext+'用法</a></div><p>这两个地址和里面的内容都是凭据，别提交到仓库里。</p>'):'');
+}else{
+var shareable=(S.data&&S.data.nodes||[]).filter(function(n){return n.shareable!==false&&!n.locked&&n.slot!=='east'});
+var picks=S.friendPicks||[];
+var changed=picks.length>0&&!picks.some(a=>!shareable.some(n=>n.account===a))&&(picks.length!==curList.length||picks.some(function(a,i){return curList[i]!==a}));
+var listHtml=shareable.map(function(n){
+var disabled=!n.has_proxy||!!n.redraw_progress,on=picks.indexOf(n.account)>=0,e=n.exit||{};
+var pure=typeof e.fraudScore==='number'?e.fraudScore+'分':'待验';
+return '<label class="fitem'+(on?' on':'')+(disabled?' dis':'')+'"><input type="checkbox" data-facc="'+esc(n.account)+'" '+(on?'checked ':'')+(disabled||pending?'disabled':'')+'><div class="fm"><div class="ft">'+esc((n.slot_label||n.slot)+' · '+pure+' · '+n.account)+'</div><div class="fs">'+esc(locText(n)+(n.warm_p50_ms?' · '+lat(n.warm_p50_ms):'')+(disabled?' · 暂不可用':''))+'</div></div><span class="bd '+(n.qualified?'g':'a')+'">'+(n.qualified?'可用':'不合格')+'</span></label>';
+}).join('');
+h+='<div class="hint">对方只拿得到你勾选的节点，看不到控制台。美东和永久保留的节点不能分享。</div>'+
+'<div class="line"><span>勾选要分享的节点（已选 '+picks.length+' 个）</span><button class="btn sm" data-act="friend-pick-ok" '+(pending?'disabled':'')+'>勾上所有可用的</button></div>'+
+'<div class="flist">'+(listHtml||'<div class="empty">还没有能分享的节点</div>')+'</div>'+
+'<button class="btn pri full" data-act="friend-save" '+(!changed||pending?'disabled':'')+'>'+(pending?'处理中…':curList.length?'更新分享节点并生成新链接':'生成快捷分享链接')+'</button>';
+if(fu){
+h+='<div class="line"><b class="mono">'+esc(curList.join(', '))+'</b><span class="bd g">已授权 '+curList.length+' 个</span></div>'+linkBox(fu)+reachNote(fu,true)+
+'<div class="acts"><button class="btn pri" data-act="copy" data-v="'+esc(fu)+'" '+(pending||changed?'disabled':'')+'>'+I.copy+'复制链接</button><button class="btn" data-act="show-qr" data-v="'+esc(fu)+'" data-title="快捷分享二维码" '+(pending||changed?'disabled':'')+'>'+I.qr+'二维码</button></div>'+
+'<div class="acts"><button class="btn" data-act="friend-reset" '+(pending?'disabled':'')+'>重置链接</button><button class="btn dan" data-act="friend-revoke" '+(pending?'disabled':'')+'>撤销订阅</button></div>';
+}}
+return h+'</div>';
+}
+/* 晒图在浏览器里画，不上传。图里没有 IP、城市和账号 */
+const SITE='https://masterli0312.github.io/urnode/';
+function cardText(n){
+ const e=n.exit||{},can=((n.sites||{}).list||[]).filter(x=>x.ok&&x.name!=='Google').map(x=>x.name.replace(' Premium',''));
+ return `抽到一条${n.slot_label}${e.isp?'，'+e.isp+' 的':''}${n.kind!=='fast'&&Number.isFinite(e.fraudScore)?'，风险分 '+e.fraudScore:''}${can.length?'。'+can.join('、')+(can.length>1?' 都能开':' 能开'):''}。用的是免费的 URNode：${SITE}`
+}
+async function drawCard(n){
+ if(!n)throw Error('节点不在了');
+ const W=1080,H=1350,c=document.createElement('canvas'),x=c.getContext('2d'),e=n.exit||{},F='"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif';
+ c.width=W;c.height=H;
+ let g=x.createLinearGradient(0,0,0,H);[[0,'#04060b'],[.55,'#0a1531'],[1,'#13244f']].forEach(([a,b])=>g.addColorStop(a,b));x.fillStyle=g;x.fillRect(0,0,W,H);
+ const text=(s,px,y,color,size,weight=600,align='left')=>{x.font=`${weight} ${size}px ${F}`;x.textAlign=align;x.fillStyle=color;x.fillText(s,px,y)};
+ const fit=(s,max,size,weight)=>{do{x.font=`${weight} ${size}px ${F}`;size-=2}while(x.measureText(s).width>max&&size>24);return size+2};
+ const box=(l,t,w,h,r,color)=>{x.beginPath();x.roundRect?x.roundRect(l,t,w,h,r):x.rect(l,t,w,h);x.fillStyle=color;x.fill()};
+ /* 夜里的一排楼，只有一扇窗亮着 */
+ let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ for(let i=0;i<70;i++){x.fillStyle=`rgba(255,255,255,${.15+rnd()*.5})`;x.fillRect(rnd()*W,rnd()*430,2,2)}
+ for(let l=-20,i=0;l<W;i++){const w=92+rnd()*70,h=150+rnd()*170,top=640-h;x.fillStyle=i%2?'#0b1430':'#0e1a3c';x.fillRect(l,top,w,h);
+  for(let a=l+16;a<l+w-22;a+=30)for(let b=top+20;b<620;b+=38){x.fillStyle=rnd()>.9?'rgba(255,196,125,.28)':'rgba(255,255,255,.05)';x.fillRect(a,b,14,18)}l+=w+4}
+ g=x.createRadialGradient(797,470,4,797,470,250);g.addColorStop(0,'rgba(255,190,110,.75)');g.addColorStop(.25,'rgba(255,170,80,.28)');g.addColorStop(1,'rgba(255,160,70,0)');x.fillStyle=g;x.fillRect(520,190,560,560);
+ box(776,444,42,54,4,'#ffd9a0');x.fillStyle='#b9793a';x.fillRect(795,444,4,54);x.fillRect(776,469,42,4);
+ g=x.createLinearGradient(0,560,0,660);g.addColorStop(0,'rgba(10,21,49,0)');g.addColorStop(1,'#0c1836');x.fillStyle=g;x.fillRect(0,560,W,100);x.fillStyle='#0c1836';x.fillRect(0,650,W,H-650);
+ text('URNode',72,118,'#f5f2ec',44,700);
+ const name=n.slot_label||'';text(name,72,770,'#fff',fit(name,W-144,112,800),800);
+ const org=e.isp||'';if(org)text(org,72,838,'#ffc47d',fit(org,W-144,42,600),600);
+ const facts=[n.kind==='fast'?['比入口多',Number.isFinite(n.added_ms)?n.added_ms+' ms':'—']:['风险分',Number.isFinite(e.fraudScore)?String(e.fraudScore):'—'],['延迟',Number.isFinite(n.warm_p50_ms)?Math.round(n.warm_p50_ms)+' ms':'—'],['下载',(n.sites||{}).mbps?n.sites.mbps+' Mbps':'—']].filter(f=>f[1]!=='—');
+ facts.forEach(([k,v],i)=>{const l=72+i*318;box(l,884,300,132,22,'rgba(255,255,255,.06)');text(k,l+26,930,'#9ba6b8',27,500);text(v,l+26,986,'#fff',44,700)});
+ let l=72,t=1052;((n.sites||{}).list||[]).filter(s=>s.ok).forEach(s=>{const label=s.name==='Google'?'Google 不弹验证码':s.name.replace(' Premium','');x.font=`600 30px ${F}`;const w=x.measureText(label).width+44;if(l+w>W-72){l=72;t+=66}if(t>1120)return;box(l,t,w,54,27,'rgba(255,196,125,.14)');text(label,l+22,t+38,'#ffdcae',30,600);l+=w+14});
+ text('个人免费用，自己也能抽一条',72,1262,'#f5f2ec',34,600);text(SITE.replace(/^https:\/\/|\/$/g,''),72,1308,'#9ba6b8',28,500);
+ if(typeof qrcode==='function'){const q=qrcode(0,'M');q.addData(SITE);q.make();const m=q.getModuleCount(),z=Math.floor(124/m),o=(144-z*m)/2;box(W-72-144,1182,144,144,16,'#fff');x.fillStyle='#04060b';for(let a=0;a<m;a++)for(let b=0;b<m;b++)if(q.isDark(a,b))x.fillRect(W-216+o+b*z,1182+o+a*z,z,z)}
+ const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+ return {url:c.toDataURL('image/png'),file:new File([blob],'urnode.png',{type:'image/png'}),text:cardText(n)}
+}
+function cardView(){
+ const x=S.card;if(!x)return '<div class="hint">正在画…</div>';
+ const can=HERE!=='pc'&&navigator.canShare&&navigator.canShare({files:[x.file]});
+ return `<img class="cardImg" src="${x.url}" alt="节点晒图"><p class="hint">图里没有 IP、城市和账号，放心发。</p>
+ <div class="acts">${can?'<button class="btn pri" data-act="card-share">发出去</button>':''}<a class="btn ${can?'':'pri'}" href="${x.url}" download="urnode.png">${I.dl}保存图片</a><button class="btn" data-act="copy" data-v="${esc(x.text)}">${I.copy}复制一句配文</button></div>`
+}
+/* ---------- sheets & forms ---------- */
+function verificationView(n){
+var e=n.exit||{},v=e.verification,score=v?v.fraud:'',res=v?!!v.residential:e.isResidential===true,broadcast=v?!!v.broadcast:e.isBroadcast===true;
+return '<div class="verifyform"><div class="verifyip"><span>'+esc(n.account)+'</span><b class="mono">'+esc(e.ip)+'</b></div>'+
+'<div class="hint">IPPure 查不到分时，自己在浏览器里打开 ippure.com 看一眼，把分数填在这里。先确认网页上的 IP 和上面这个一样。只对这个 IP 有效，换了就作废。</div>'+
+'<label class="fld"><span>IPPure 上看到的分数（0–100）</span><input id="vFraud" type="number" inputmode="numeric" min="0" max="100" step="1" required value="'+esc(score)+'" placeholder="填写实际分数"></label>'+
+'<label class="fld"><span>备注（可选）</span><input id="vNote" maxlength="200" value="'+esc(v?v.note:'')+'"></label>'+
+'<div class="checks"><label><input id="vResidential" type="checkbox" '+(res?'checked':'')+'>住宅 IP</label><label><input id="vBroadcast" type="checkbox" '+(broadcast?'checked':'')+'>广播 IP</label></div>'+
+'<div class="acts">'+(v?'<button class="btn dan" data-act="verify-delete">清掉手动分</button>':'<button class="btn" data-act="close">取消</button>')+
+'<button class="btn pri" data-act="verify-save" '+(!n.online?'disabled':'')+'>保存</button></div></div>'
+}
+function submitVerification(remove){
+var target=S.verify;if(!target||isPending('verify'))return;
+var ip=target.exit.ip,live=findNode(target.account),body={ip:ip};
+if(remove){if(!window.confirm('清掉 '+ip+' 手动填的分？'))return;body.delete=true}
+else{
+ if(!live||!live.online||!live.exit||live.exit.ip!==ip){toast('节点已经换了，关掉重新打开再填','err');return}
+ var raw=$('#vFraud').value.trim();
+ if(!/^\d{1,3}$/.test(raw)||Number(raw)>100){toast('请输入 0 到 100 的整数','err');return}
+ body.fraud=Number(raw);body.residential=$('#vResidential').checked;body.broadcast=$('#vBroadcast').checked;body.note=$('#vNote').value.trim()
+}
+if(live&&live.exit&&live.exit.ip===ip)body.account=target.account;
+var buttons=document.querySelectorAll('.verifyform .acts button');buttons.forEach(function(b){b.disabled=true});
+post('api/verify-ip',body,'verify').then(function(r){
+ if(!r){buttons.forEach(function(b){b.disabled=false});return}
+ if(S.verify===target)closeSheet();toast(remove?'已清掉':'已保存，马上再查一遍');quick(90)
+})
+}
+function serverForm(s){
+ const edit=!!(s&&s.id);
+ return `<form id="serverForm" method="post">${edit?`<input type="hidden" name="id" value="${esc(s.id)}">`:''}
+ <label class="fld"><span>服务器名称 *</span><input name="name" required maxlength="60" placeholder="例如 Azure · 东京低延迟机" value="${esc(s?.name||'')}"></label>
+ <label class="fld"><span>所在地区</span><input name="region" maxlength="40" placeholder="例如 日本 · 东京 / 美国 · 圣何塞" value="${esc(s?.region||'')}"></label>
+ <label class="fld"><span>用来做什么</span><input name="role" maxlength="120" placeholder="例如 日常高速下载、AI 服务测试机" value="${esc(s?.role||'')}"></label>
+ <label class="fld"><span>硬件配置 / 流量</span><input name="spec" maxlength="80" placeholder="例如 2核 · 4G 内存 · 3TB/月" value="${esc(s?.spec||'')}"></label>
+ <label class="fld"><span>状态</span><select name="usage">${[...new Set([s?.usage||'运行中','主力','运行中','空闲','备用','别动'])].map(u=>`<option ${s?.usage===u?'selected':''}>${esc(u)}</option>`).join('')}</select></label>
+ <label class="fld"><span>套餐说明</span><input name="free_tag" maxlength="60" placeholder="例如 学生包 $100/年 / 自有付费 / 永久免费" value="${esc(s?.free_tag||'')}"></label>
+ <label class="fld"><span>网页管理后台地址（可选）</span><input name="console_url" type="url" placeholder="https://..." value="${esc(s?.console_url||'')}"></label>
+ <label class="fld"><span>用来检查在不在线的网址（可选）</span><input name="health_url" type="url" placeholder="https://..." value="${esc(s?.health_url||'')}"></label>
+ <label class="fld"><span>SSH 连接命令（可选，别放密码）</span><input name="ssh" maxlength="160" placeholder="ssh user@ip" value="${esc(s?.ssh||'')}"></label>
+ <label class="fld"><span>注意事项</span><input name="warn" maxlength="240" placeholder="例如 免费机严禁存放任何密钥" value="${esc(s?.warn||'')}"></label>
+ <button class="btn pri full">${edit?'保存修改':'添加服务器'}</button></form>`
+}
+function passwordFields(edit=false){
+ return `<label class="fld"><span>${edit?'新口令（留空则不修改）':'新口令'}</span><input name="password" type="password" maxlength="256" autocomplete="new-password" ${edit?'':'required'}></label>
+ <label class="fld"><span>确认口令</span><input type="password" name="confirm" maxlength="256" autocomplete="new-password"></label>`
+}
+function personForm(f){
+ const nodes=S.data.nodes.filter(n=>n.shareable!==false&&!n.locked&&n.slot!=='east'), restricted=!!f?.restricted;
+ return `<form id="personForm" method="post"><label class="fld"><span>用户名</span><input name="username" maxlength="40" autocomplete="off" required placeholder="英文、数字、点、短横线或下划线" value="${esc(f?.username)}"></label>
+ <label class="fld"><span>备注名</span><input name="display_name" maxlength="60" value="${esc(f?.display_name)}"></label>${passwordFields(!!f)}
+ <label class="checkline"><input type="checkbox" name="all" id="scopeAll" ${restricted?'':'checked'}>允许所有可分享节点，包含以后新增节点</label>
+ <div id="scopeList" class="flist" ${restricted?'':'hidden'}>${nodes.map(n=>`<label class="fitem"><input type="checkbox" name="scope" value="${esc(n.account)}" ${f?.allowed_accounts.includes(n.account)?'checked':''}>${esc(n.slot_label)} · ${esc(n.account)}</label>`).join('')||'<div class="empty">暂无可选节点</div>'}</div>
+ <p class="hint">永久保留和美东节点不参与分享。新账号默认选中范围内首个可分享代理。</p><button class="btn pri full">保存账号</button></form>`
+}
+async function managePerson(action,id){
+ const f=S.users.find(x=>x.id===id);
+ if(action==='add'||action==='edit'){S.editId=f?.id;S.editRevision=f?.revision;openSheet('person',f?'编辑朋友账号':'新建朋友账号');return}
+ if(!f)return;
+ if(action==='copy')return copy(f.sub_url);
+ if(action==='qr'){S.qr={title:(f.display_name||f.username)+' 的订阅二维码',url:f.sub_url};openSheet('qr',S.qr.title);return}
+ const choices={toggle:[f.enabled?'停用账号并退出其会话':'启用账号',{enabled:!f.enabled}],reset:['重置订阅并让旧链接失效',{reset_token:true}],delete:['永久删除账号及订阅',{delete:true}]};
+ const [label,body]=choices[action];
+ if(!window.confirm(`${f.username} · 确认${label}？`))return;
+ await savePerson({id,revision:f.revision,...body})
+}
+async function savePerson(body){
+ const result=await post('api/friends',body,'person');
+ if(result){if(S.sheet==='person')closeSheet();toast(body.delete?'已删除朋友账号':'已更新朋友账号');await load()}
+}
+function pickView(){
+ const picks=new Set(S.chosen), d=S.data;
+ if(!d.nodes.some(n=>n.slot===S.friendFilter))S.friendFilter='all';
+ const cards=d.nodes.filter(n=>S.friendFilter==='all'||n.slot===S.friendFilter).map(n=>{
+  const on=picks.has(n.id);
+  return `<button class="card choice" aria-pressed="${on}" data-act="choose" data-id="${esc(n.id)}">
+   <div class="row"><strong>${esc(n.region)} · 节点 #${esc(n.number)}</strong><span class="status ${n.online?'g':'m'}"><i></i>${n.online?'在线':'离线'}</span><span class="checkmark">${on?I.check:''}</span></div>
+   <div class="lineIp">${ring(n.fraudScore,'IPPure')}<div class="grow"><b>${esc(n.city||n.region)}</b><small>${esc(n.label)}</small></div></div>
+   <div class="four">${metric('延迟',lat(n.warm_p50_ms))}${metric('IP 没变',pct(n.same_ip_pct))}</div></button>`
+ }).join('');
+ return `<div class="sectionbar"><h2>可选节点 <em>${d.nodes.length}</em></h2>${pills([['all','全部'],...new Map(d.nodes.map(n=>[n.slot,esc(n.region)]))],'friend-filter',S.friendFilter)}</div>
+ <div class="nodegrid">${cards||'<div class="card empty">这里还没有节点</div>'}</div>
+ <div class="savebar"><span>${S.dirty?'选择尚未保存':'已同步订阅'}<small>保存后 Clash 会跟上，其他 App 请更新订阅</small></span>
+ <button class="btn pri" data-act="save-picks" ${!picks.size||isPending('portal')?'disabled':''}>保存我的选择（已选 ${picks.size} 个）</button></div>`
+}
+function guideView(){
+ const url=safeUrl(S.data.sub_url);
+ return `<div class="split"><section class="card subsection"><h2>我的订阅 <em>已选 ${S.data.selected_ids.length} 个</em></h2>
+ ${S.data.selected_ids.length?`${linkBox(url)}<div class="acts"><button class="btn" data-act="show-qr" data-v="${esc(url)}" data-title="用另一台设备扫码">${I.qr}二维码</button><a class="btn" href="${esc(url)}?download=1" download="URNode.yaml">${I.dl}下载 YAML</a></div>`:''}
+ <div class="line"><span>拦截 STUN / QUIC<small>更新订阅后生效</small></span><label class="sw"><input id="portalUdp" type="checkbox" aria-label="拦截 STUN" ${S.data.block_udp?'checked':''} ${isPending('portal')?'disabled':''}><i></i></label></div>
+ <div class="line"><span>重置专属链接<small>原地址将失效</small></span><button class="btn dan" data-act="portal-reset">重置链接</button></div>
+ <p class="hint">订阅含代理凭据，请勿转发。</p></section>
+ <section class="card"><h2>导入到手机或电脑</h2>${S.data.selected_ids.length?importSteps(url,true):'<p class="hint">还没有选节点。先去「节点挑选」选一个在线的，保存后再来导入。</p><button class="btn pri full" data-act="tab" data-t="pick">去选节点</button>'}</section></div>`
+}
+async function updatePortal(body){
+ if(isPending('portal'))return;
+ ++S.loadSeq;
+ const saved=await post('api/portal/selection',body,'portal');
+ if(!S.me)return;
+ if(saved){
+  if(body.selected_ids){S.dirty=false;S.chosen=saved.selected_ids.slice()}
+  if(body.selected_ids||body.reset_token)S.plain=null;
+  S.data=saved;  // 等待时可能自动刷新过，成功答复里才有刚重置的链接
+  S.subShow=false;toast(body.reset_token?'新链接已生成':'已保存。用别的 App 请更新订阅')
+ }
+ render();load()
+}
+function renderSheet(){
+var b=$('#shB');if(!b)return;
+if(!S.sheet){if(S.tab==='friends'&&$('#subPanel'))$('#subPanel').innerHTML=subscriptionView();return}
+if(S.sheet==='detail'){const n=findNode(S.detail);b.innerHTML=n?detailView(n):'节点暂不可用';return}
+if(S.sheet==='person'){b.innerHTML=personForm(S.users.find(f=>f.id===S.editId));return}
+if(S.sheet==='server'){b.innerHTML=serverForm(S.srvEdit);return}
+if(S.sheet==='qr'){b.innerHTML=`<div class="qrwrap">${qrSvg(S.qr.url)}<small class="mono" style="word-break:break-all;text-align:center">${esc(S.qr.url)}</small></div><div class="acts"><button class="btn pri" data-act="copy" data-v="${esc(S.qr.url)}">${I.copy}复制链接</button><button class="btn" data-act="close">关闭</button></div><p class="hint">用要导入的 App 扫码。扫不了就复制链接，粘贴到 App 里。二维码含凭据，别截图发出去。</p>`;return}
+if(S.sheet==='password'){b.innerHTML='<form id="passwordForm" method="post">'+passwordFields()+'<div class="hint">改密后初始口令失效，请用 <span class="mono">admin</span> 或留空加新口令登录。</div><button class="btn pri full">保存新口令</button></form>';return}
+if(S.sheet==='verify'&&S.verify){b.innerHTML=verificationView(S.verify);return}
+if(S.sheet==='redraw'){var R=S.redraw||{},n=findNode(R.account)||{};
+var h='<div style="font-size:12.5px;color:var(--mu);margin:8px 0 12px">账号 <span class="mono" style="color:var(--tx)">'+esc(R.account)+'</span> · 当前 '+esc(locText(n))+'</div>'+kindSeg(R.kind)+'<label class="fld"><span>抽哪里</span><select id="rdRegion"><option value="auto"'+(R.target==='auto'?' selected':'')+'>保持当前地区（'+esc((regionOf('slot',n.slot)||{}).label||'自动')+'）</option>'+regionOptions('target',R.target,R.kind)+'</select></label>'+ispField('rdIsp',R.isp,R.target==='auto'?regionOf('slot',n.slot):regionOf('target',R.target));
+h+='<div class="confirm">'+(n.redraw_progress?'正在抽的会停下，马上按这里选的重新抽。':n.has_proxy?'现在这条会丢掉，再重新抽。':'')+'抽到为止，以后断了也按这里选的去找。</div>';
+h+='<div class="acts"><button class="btn ghost" data-act="close">取消</button><button class="btn pri" data-act="do-redraw" '+(!R.target||isPending('rd:'+R.account)?'disabled':'')+'>'+(isPending('rd:'+R.account)?'提交中…':'按这个抽')+'</button></div>';
+b.innerHTML=h;return}
+if(S.sheet==='notify'){b.innerHTML=notifyView();return}
+if(S.sheet==='share'){b.innerHTML=shareView();return}
+if(S.sheet==='card'){b.innerHTML=cardView();return}
+if(S.sheet==='backup'||S.sheet==='restore'){b.innerHTML=backupView(S.sheet==='restore');return}
+if(S.sheet==='relay'){var RL=S.relay,rk=isPending('relay'),cur=((S.data||{}).relay||{}).nodes||[];
+var air=((S.data||{}).relay||{}).airport,has=cur.length||air;
+b.innerHTML=(has?'<div class="subbox" style="margin-bottom:10px">'+(air?'<div style="font-size:12px"><b>机场</b> · <span class="mono">'+esc(air)+'</span></div>':'')+cur.map(function(x){return '<div class="mono" style="font-size:12px"><b>'+esc(x.name)+'</b> · '+esc(x.type)+' · '+esc(x.server)+':'+esc(x.port)+'</div>'}).join('')+'</div>':'')+
+'<p class="hint" style="margin-top:0">手机直接连节点太慢，或者连不上，才需要它：手机先走你的机场或中转，再到家宽。看到你 IP 的网站，看到的还是家宽。</p>'+
+'<label class="fld"><span>粘贴机场的订阅链接，或一条节点链接（vless:// / trojan:// / socks5://）</span><input id="rUri" name="urn_relay_field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://… 或 vless://…" value="'+esc(RL.uri||'')+'"></label>'+
+(RL.msg?'<div class="msg '+(RL.ok?'g':'r')+'">'+esc(RL.msg)+'</div>':'')+
+'<div class="acts">'+(has?'<button class="btn dan" data-act="relay-clear" '+(rk?'disabled':'')+'>不用中转了</button>':'<button class="btn ghost" data-act="close">取消</button>')+'<button class="btn pri" data-act="relay-save" '+(rk?'disabled':'')+'>'+(rk?'保存中…':'接上')+'</button></div>'+
+'<div class="hint">接上以后，每条节点在 App 里有「直连」和「中转」两份，哪份快走哪份，走中转时用的是你机场的流量。机场链接会写进你自己的订阅，由手机去取，只有 Clash 这一类 App 能用。朋友的订阅里没有。</div>';
+return}
+if(S.sheet==='add'){var A=S.add,ak=isPending('add');
+b.innerHTML=(A.rekey?'<p class="hint" style="margin-top:0">给 '+esc(A.acc)+' 换一个新的。地区、类型、订阅和给朋友的分享都不变'+(A.pinned?'，也还是停着':'')+'。</p>':'<label class="fld"><span>给它起个名字（英文、数字，2–40 位）</span><input id="aAcc" name="urn_acc_field" type="text" autocomplete="off" data-form-type="other" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="例如 tw-01，只有自己看得到" value="'+esc(A.acc||'')+'"'+'></label>'+
+kindSeg(A.kind)+'<label class="fld"><span>抽哪里</span><select id="aRegion">'+regionOptions('slot',A.slot,A.kind)+'</select></label>'+ispField('aIsp',A.isp,regionOf('slot',A.slot)))+
+'<div class="seg"><button data-act="add-mode" data-m="api_key" class="'+(A.mode==='api_key'?'on':'')+'">API Key（推荐）</button><button data-act="add-mode" data-m="auth_code" class="'+(A.mode==='auth_code'?'on':'')+'">授权码</button></div>'+
+'<label class="fld"><span>'+(A.mode==='auth_code'?'授权码（ur.io 里的 Copy Auth Code）':'API Key（在 ur.io 新建，urn_ 开头）')+'</span><input id="aVal" name="urn_tok_field" type="password" autocomplete="off" data-form-type="other" autocapitalize="off" spellcheck="false" placeholder="粘贴到这里"></label>'+
+'<p class="hint">一个 ur.io 账号只接一次，同时只能开一条。想多开几条，每条都要另外注册一个。账号里已经有代理的，合格就接着用，不合格会换掉。</p>'+(A.msg?'<div class="msg '+(A.ok?'g':'r')+'">'+esc(A.msg)+'</div>':'')+
+'<div class="acts"><button class="btn ghost" data-act="close">取消</button><button class="btn pri" data-act="add-submit" '+(ak?'disabled':'')+'>'+(ak?'正在接入…':A.rekey?'换上':'接入，开始抽')+'</button></div>';
+return}
+}
+function updateFriend(action){
+if(!S.sub||isPending('friend'))return;
+var seq=S.subSeq,body={},message='已生成快捷分享链接';
+if(action==='friend-save'){
+if(!S.friendPicks.every(a=>S.data.nodes.some(n=>n.account===a&&n.shareable!==false&&!n.locked&&n.slot!=='east')))return;
+if(!S.friendPicks.length)return;
+if((S.sub.friend_accounts||[]).length&&!window.confirm('更新分享节点会使原订阅链接失效，确定更新？'))return;
+body.accounts=S.friendPicks.slice();
+}else if(action==='friend-reset'){
+if(!window.confirm('重置后旧链接将失效，确定生成新链接？'))return;body.reset=true;message='已重置朋友链接';
+}else{if(!window.confirm('确定撤销订阅？已导入的代理凭据仍可能可用。'))return;body.revoke=true;message='已撤销朋友订阅'}
+var result=post('api/friend-sub',body,'friend');renderSheet();
+result.then(function(j){
+if(!j)return;
+if(seq!==S.subSeq||!S.sub){load();return}
+var fa=Array.isArray(j.accounts)?j.accounts:(j.account?[j.account]:[]);
+S.sub.friend_url=safeUrl(j.friend_url);S.sub.friend_account=j.account||'';S.sub.friend_accounts=fa;
+S.friendPicks=fa.slice();S.subShow=false;toast(message);
+render();load()  // 让重置前出发的刷新失效，别把旧链接写回来
+});
+}
+async function saveRelay(clear){
+ if(isPending('relay'))return;
+ const relay=S.relay,uri=$('#rUri').value.trim(),session=S.session;
+ relay.uri=uri;relay.msg='';relay.ok=false;
+ if(!clear&&!uri){relay.msg='先把链接粘贴进来';renderSheet();return}
+ const saving=post('api/relay',clear?{clear:true}:{uri},'relay');
+ renderSheet();
+ const r=await saving;
+ if(session!==S.session)return;
+ if(r){toast(r.message||(clear?'已清除前置中转':'已启用前置中转'));load()}
+ if(S.sheet!=='relay')return;
+ const current=$('#rUri').value;
+ if(S.relay!==relay||current!==uri){S.relay.uri=current;S.relay.msg=''}
+ else if(r&&clear){closeSheet();return}
+ else if(r){relay.uri='';relay.msg=r.message||'已启用';relay.ok=true}
+ renderSheet()
+}
+function syncAdd(){const a=$('#aAcc'),p=$('#aIsp');if(p)S.add.isp=p.value;if(a)S.add.acc=a.value;return $('#aVal').value}
+function refreshAdd(changes){const key=syncAdd();Object.assign(S.add,changes);renderSheet();$('#aVal').value=key}
+document.addEventListener('toggle',ev=>{const k=ev.target.dataset&&ev.target.dataset.k;if(k)S.open[k]=ev.target.open},true);
+document.addEventListener('submit',async function(ev){
+ ev.preventDefault();
+ const form=ev.target, body=Object.fromEntries(new FormData(form)),button=form.querySelector('button[type=submit],button.pri');
+ if(button.disabled)return;
+ button.disabled=true;
+ const label=button.innerHTML;
+ try{
+  if(form.id==='login'){$('#loginError').textContent='';await request('api/auth/login',body);form.reset();await start();return}
+  if(form.id==='ruleForm'){
+   const {domain,target}=S.rule;
+   const r=await post('api/custom-rules',{action:'add',domain:body.domain,target:body.target},'rule');
+   if(r){
+    S.data.rules.custom_rules=r.custom_rules;
+    if(S.rule.domain===domain&&S.rule.target===target){S.rule={};form.reset()}
+    toast(r.message||'已添加分流规则');render()
+   }
+   return
+  }
+  if(form.id==='notifyForm'){
+   const r=await post('api/notify',{kind:S.notify.kind,value:body.value},'notify');
+   if(r){closeSheet();toast(r.message);await load()}
+   return
+  }
+  if(form.id==='backupForm'){
+   const r=await request('api/backup',{password:body.password});
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob([await sealBackup(r.backup,body.password)],{type:'application/json'}));
+   a.download='urnode-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+   closeSheet();toast('备份已下载');return
+  }
+  if(form.id==='restoreForm'){
+   const backup=await openBackup(await body.file.text(),body.old),n=(S.data.nodes||[]).length;
+   if(n&&!window.confirm(`这里现有的 ${n} 个账号和设置会被替换，确定恢复？`))return;
+   button.textContent='正在恢复…';
+   const r=await request('api/restore',{password:body.password,backup,replace:n>0}).finally(()=>button.innerHTML=label);
+   closeSheet();toast(r.message);S.subSeq++;S.sub=null;S.plain=null;quick(120);return
+  }
+  if(form.id==='serverForm'){
+   const act=body.id?'edit':'add';
+   const r=await post('api/servers',Object.assign({action:act},body),'srv');
+   if(r){closeSheet();toast(r.message||'已保存服务器');await load()}
+   return
+  }
+  if(body.password!==body.confirm)throw Error('两次口令不一致');
+  if(form.id==='personForm'){
+   const allowAll=$('#scopeAll').checked;
+   const allowed=allowAll?[]:new FormData(form).getAll('scope');
+   const was=S.users.find(x=>x.id===S.editId), kept=!allowAll&&!allowed.length;      // 给他的那几条都移除了，也能只改口令和备注
+   if(kept&&!(was&&was.restricted&&!was.allowed_accounts.length))throw Error('请勾选至少一个节点，或选择允许全部');
+   const payload={id:S.editId,revision:S.editRevision,username:body.username,display_name:body.display_name};
+   if(!kept)payload.allowed_accounts=allowed;
+   if(body.password)payload.password=body.password;
+   await savePerson(payload)
+  }else if(form.id==='passwordForm'){
+   if(await post('api/auth/password',{password:body.password},'password')){closeSheet();toast('管理员口令已更新')}
+  }
+ }catch(e){if(form.id==='login'&&$('#loginError'))$('#loginError').textContent=errText(e);else toast(errText(e),'err')}
+ finally{button.disabled=false}
+});
+document.addEventListener('focusin',()=>{S.typedAt=Date.now()});
+document.addEventListener('input',ev=>{S.typedAt=Date.now();if(ev.target.closest&&ev.target.closest('#ruleForm'))S.rule[ev.target.name]=ev.target.value;if(ev.target.id==='rdIsp'&&S.redraw)S.redraw.isp=ev.target.value;if(ev.target.id==='query'){S.query=ev.target.value;$('#results').innerHTML=results(S.data.nodes)}});
+function extraAction(act,el,acc){
+ const t=el.dataset.t, id=el.dataset.id;
+ switch(act){
+ case 'eye':{const f=$('#password');f.type=f.type==='password'?'text':'password';break}
+ case 'theme':{const cur=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';applyTheme(cur,true);toast(cur==='dark'?'已切换深色主题':'已切换浅色主题');break}
+ case 'logout':request('api/auth/logout',{}).then(()=>clearSession()).catch(e=>toast(errText(e),'err'));break;
+ case 'filter':S.filter=t;render();break;
+ case 'full':S.full=!S.full;try{localStorage.setItem('ur-full',S.full?'1':'')}catch(_){}render();window.scrollTo(0,0);break;
+ case 'dev':S.plain=null;S.subShow=false;S.dev=t;render();break;
+ case 'plain':loadPlain(el.dataset.v);break;
+ case 'stop':post('api/stop',{account:acc},'rd:'+acc).then(r=>{if(r){const n=findNode(acc);if(n){n.redraw_progress=null;n.hunt=null;n.pinned=true}toast(r.message);render();quick(30)}});break;
+ case 'revive':(async()=>{
+  if(isPending('revive'))return;
+  const pending=S.pending;
+  pending.revive=true;
+  let bad=0;
+  try{
+   for(const n of S.data.nodes.filter(n=>!n.online&&n.pinned&&!n.locked&&!n.redraw_progress)){
+    if(!await post('api/redraw',{account:n.account,target:'auto'},'rd:'+n.account))bad++;
+    if(pending!==S.pending)return
+   }
+   if(!bad)toast('都开始抽了');
+   quick(180)
+  }finally{delete pending.revive;render()}
+ })();break;
+ case 'drop-twins':(async()=>{
+  const list=S.data.nodes.filter(n=>n.same_as===acc).map(n=>n.account);
+  if(isPending('drop-twins')||!list.length||!window.confirm(`把 ${list.join('、')} 从这里移除？「${acc}」照常用，ur.io 那边的账号不受影响。`))return;
+  const pending=S.pending;let bad=0;
+  pending['drop-twins']=true;
+  try{for(const a of list){if(!await post('api/remove-account',{account:a},'rm:'+a))bad++;if(pending!==S.pending)return}
+   if(!bad)toast(`移除了 ${list.length} 个`);load()
+  }finally{delete pending['drop-twins'];render()}
+ })();break;
+ case 'card':S.card=null;openSheet('card','晒一张');drawCard(findNode(acc)).then(x=>{S.card=x;if(S.sheet==='card')renderSheet()}).catch(e=>{if(S.sheet==='card')closeSheet();toast('没画出来，换个浏览器打开控制台再试','err')});break;
+ case 'card-share':S.card&&navigator.share({files:[S.card.file],text:S.card.text}).catch(()=>{});break;
+ case 'redraw-now':{const n=findNode(acc);if(n)post('api/redraw',{account:acc,target:'auto',kind:n.kind||'home',isp:n.isp||''},'rd:'+acc).then(r=>{if(r){toast(r.message||'开始抽了');quick(180)}});break}
+ case 'view':S.view=t;try{localStorage.setItem('ur-view',t)}catch(_){}render();break;
+ case 'detail':S.detail=acc;openSheet('detail','节点详情');break;
+ case 'password':openSheet('password','修改管理员口令');break;
+ case 'show-qr':S.qr={title:el.dataset.title||'订阅二维码',url:el.dataset.v};openSheet('qr',S.qr.title);break;
+ case 'sub-reset':
+  if(window.confirm('旧链接会马上失效，手机上要重新导入。确定重置？'))post('api/sub-reset',{},'sub-reset').then(r=>{
+   if(!r)return;
+   if(S.sub){S.sub.url=r.url;S.sub.script_url=r.url.replace(/sub\.yaml$/,'')}
+   S.plain=null;S.subShow=false;toast(r.message||'已重置');render();load()
+  });
+  break;
+ case 'redraw-batch':post('api/redraw-batch',{},'redraw-batch').then(r=>{if(r){toast(r.message||'开始抽了');quick(150)}});break;
+ case 'rule-preset':{const inp=document.querySelector('#ruleForm input[name="domain"]');S.rule.domain=el.dataset.v;if(inp){inp.value=el.dataset.v;inp.focus()}break}
+ case 'rule-del':post('api/custom-rules',{action:'delete',domain:el.dataset.v},'rule').then(r=>{if(r){S.data.rules.custom_rules=r.custom_rules;toast(r.message||'已删除');render()}});break;
+ case 'isp':{const f=$('#'+el.dataset.for),v=el.dataset.v,all=f.value.split(/[,，、|]/).map(x=>x.trim()).filter(Boolean);f.value=(all.includes(v)?all.filter(x=>x!==v):[...all,v]).join('，');f.dispatchEvent(new Event('input',{bubbles:true}));break}
+ case 'backup':openSheet('backup','备份');break;
+ case 'restore':openSheet('restore','恢复备份');break;
+ case 'update-ok':try{localStorage.setItem('ur-update',S.data.update)}catch(_){}S.updateOk=S.data.update;render();break;
+ case 'notify':S.notify={kind:(S.data.rules||{}).notify||'telegram',topic:'urnode-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,'0')).join('')};openSheet('notify','节点通知');break;
+ case 'share-see':S.share=null;openSheet('share','匿名分享抽取结果');request('api/share').then(x=>{S.share=x;if(S.sheet==='share')renderSheet()}).catch(e=>{if(S.sheet==='share')closeSheet();toast(errText(e),'err')});break;
+ case 'share-on':case 'share-off':{const on=act==='share-on';post('api/settings',{share_stats:on},'share').then(r=>{if(!r)return;S.data.rules.share=on;if(S.sheet==='share')closeSheet();toast(on?'谢谢，从下一轮开始记':'好的，不发');render()});break}
+ case 'notify-off':post('api/notify',{clear:true},'notify').then(r=>{if(r){closeSheet();toast(r.message);load()}});break;
+ case 'srv-check':post('api/servers',{action:'check'},'srv-check').then(r=>{if(r){toast(r.message||'检测完成');load()}});break;
+ case 'srv-add':S.srvEdit=null;openSheet('server','添加服务器');break;
+ case 'srv-edit':{const sv=(S.data?.infra?.servers||[]).find(x=>x.id===id);if(sv){S.srvEdit=sv;openSheet('server','编辑服务器')}break}
+ case 'srv-del':if(window.confirm('确定从面板删除该服务器记录？（仅移除记录，不影响实际机器）'))post('api/servers',{action:'delete',id},'srv-del').then(r=>{if(r){toast(r.message||'已删除');load()}});break;
+ case 'srv-reset':if(window.confirm('确定清空服务器清单？仅移除面板记录。'))post('api/servers',{action:'reset'},'srv-reset').then(r=>{if(r){toast(r.message||'已恢复');load()}});break;
+ case 'choose':
+  if(isPending('portal'))break;
+  S.chosen=S.chosen.includes(id)?S.chosen.filter(i=>i!==id):[...S.chosen,id];
+  S.dirty=true;render();break;
+ case 'friend-filter':S.friendFilter=t;render();break;
+ case 'save-picks':updatePortal({selected_ids:S.chosen.slice()});break;
+ case 'portal-reset':if(window.confirm('重置后原链接立即失效，确定继续？'))updatePortal({reset_token:true});break;
+ default:if(act.startsWith('person-'))managePerson(act.slice(7),Number(id))
+ }
+}
+document.addEventListener('click',function(ev){
+var el=ev.target.closest('[data-act]');if(!el||el.disabled)return;
+var act=el.getAttribute('data-act'),acc=el.getAttribute('data-a');
+if(el.tagName==='INPUT')return;
+switch(act){
+case 'tab':setTab(el.getAttribute('data-t'));break;
+case 'retry':load();break;
+case 'verify':(function(){var n=findNode(acc);if(!n||!n.exit||!n.exit.ip)return;S.verify=n;openSheet('verify','手动填分')})();break;
+case 'verify-save':case 'verify-delete':submitVerification(act==='verify-delete');break;
+case 'copy':copy(el.getAttribute('data-v'));break;
+case 'close':closeSheet();break;
+case 'log-all':S.logAll=!S.logAll;render();break;
+case 'probe-all':post('api/probe',{},'probe-all').then(function(r){if(r){toast('开始检查了');quick(90)}});break;
+case 'probe':post('api/probe',{account:acc},'p:'+acc).then(function(r){if(r){toast(acc+' 开始检查');quick(60)}});break;
+case 'pin':(function(){var n=findNode(acc);if(!n)return;var v=!n.pinned;post('api/pin',{account:acc,pinned:v},'pin:'+acc).then(function(r){if(r){n.pinned=v;toast(v?'停了，断了不会自己换':'好，断了会自己换');render();load()}})})();break;
+case 'redraw':S.redraw={account:acc,target:'auto',kind:(findNode(acc)||{}).kind||'home',isp:(findNode(acc)||{}).isp||''};openSheet('redraw',(findNode(acc)||{}).redraw_progress?'换个地区抽':'换一条');loadRegions();break;
+case 'kind':(function(){var k=el.getAttribute('data-m');if(S.sheet==='redraw'&&S.redraw){S.redraw.kind=k;renderSheet()}else if(S.sheet==='add')refreshAdd({kind:k})})();break;
+case 'do-redraw':(function(){var R=S.redraw;if(!R||!R.account||!R.target)return;post('api/redraw',{account:R.account,target:R.target,kind:R.kind,isp:R.isp||''},'rd:'+R.account).then(function(r){if(r){closeSheet();toast(r.message||'开始抽了');quick(180)}})})();break;
+case 'sub-toggle':S.subShow=!S.subShow;render();break;
+case 'sub-tab':S.plain=null;S.subTab=el.getAttribute('data-t');S.subShow=false;renderSheet();break;
+case 'friend-pick-ok':(function(){S.friendPicks=(S.data&&S.data.nodes||[]).filter(function(n){return n.shareable!==false&&!n.locked&&n.slot!=='east'&&n.qualified&&n.has_proxy&&!n.redraw_progress}).map(function(n){return n.account});S.subShow=false;renderSheet()})();break;
+case 'friend-save':case 'friend-reset':case 'friend-revoke':updateFriend(act);break;
+case 'relay':S.relay={uri:'',msg:'',ok:null};openSheet('relay','前置中转');break;
+case 'relay-save':case 'relay-clear':saveRelay(act==='relay-clear');break;
+case 'next-done':S.nextDone=true;try{localStorage.setItem('ur-next','1')}catch(_){}render();break;
+case 'add':S.add={mode:'api_key',slot:'us',kind:'home',isp:'',acc:nextName(),msg:'',ok:null};openSheet('add','接入新号');loadRegions();break;
+case 'rekey':(function(){var n=findNode(acc);if(!n)return;S.add={mode:'api_key',slot:n.slot,kind:n.kind,isp:n.isp||'',acc:acc,msg:'',ok:null,rekey:true,pinned:n.pinned};openSheet('add','换个 Key');loadRegions()})();break;
+case 'remove':if(window.confirm(removeText(acc)))post('api/remove-account',{account:acc},'rm:'+acc).then(function(r){if(r){closeSheet();toast(r.message);load()}});break;
+case 'add-mode':syncAdd();S.add.mode=el.getAttribute('data-m');S.add.msg='';renderSheet();break;
+case 'add-submit':(async function(){
+ if(isPending('add'))return;
+ const val=syncAdd().trim(),form=S.add,mode=form.mode,account=(form.acc||'').trim();
+ form.ok=false;
+ if(!/^[A-Za-z0-9_.-]{2,40}$/.test(account)||/^urn_/i.test(account)||!val){
+  form.msg='名字和 Key 都要填，名字只能用英文、数字、点、短横线和下划线';renderSheet();$('#aVal').value=val;return
+ }
+ if(findNode(account)&&!form.rekey&&!window.confirm('同名账号已存在，将替换它的凭据和目标地区。确认继续？'))return;
+ const task=post('api/add-account',{account,slot:form.slot,kind:form.kind,isp:form.isp||'',rekey:!!form.rekey,[form.mode]:val},'add');
+ form.msg='';renderSheet();
+ const result=await task;
+ if(result){toast(result.message||'账号已接入');quick(120)}
+ if(S.sheet!=='add'||isPending('add'))return;
+ const current=$('#aVal').value;
+ if(S.add!==form||form.mode!==mode||current&&current!==val){S.add.msg='';refreshAdd()}
+ else if(result)closeSheet();
+ else{renderSheet();$('#aVal').value=val}
+})();break;
+case 'k-edit':S.kEdit=true;S.kVal=(((S.data||{}).infra||{}).komari||{}).url||'';renderInfra();var ki=$('#kIn');if(ki){ki.focus();ki.select()}break;
+case 'k-cancel':S.kEdit=false;renderInfra();break;
+case 'k-save':(function(){var ki=$('#kIn'),u=ki?ki.value.trim():'';if(!/^https?:\/\/.+/i.test(u)){toast('请输入有效的 http(s):// 地址','err');return}post('api/settings',{komari_url:u},'kom').then(function(r){if(r){S.kEdit=false;toast('已更新 Komari 地址并重新探测');quick(30)}})})();break;
+default:extraAction(act,el,acc);
+}});
+document.addEventListener('change',function(ev){
+var el=ev.target;
+if(el.id==='appPick'){S.plain=null;S.subShow=false;S.app=el.value;render();return} if(el.id==='sort'){S.sort=el.value;render();return} if(el.id==='rdRegion'&&S.redraw){S.redraw.target=el.value;S.redraw.isp='';renderSheet();return} if(el.id==='ntKind'){S.notify.kind=el.value;renderSheet();return} if(el.id==='aRegion'){refreshAdd({slot:el.value,isp:''});return} if(el.id==='logFilter'){S.logFilter=el.value;S.logAll=false;render();return}
+if(el.id==='portalUdp'){updatePortal({block_udp:el.checked});return} if(el.id==='scopeAll'){$('#scopeList').hidden=el.checked;return}
+if(el.hasAttribute('data-facc')){var a=el.getAttribute('data-facc'),arr=(S.friendPicks||[]).slice(),ix=arr.indexOf(a);if(el.checked&&ix<0)arr.push(a);else if(!el.checked&&ix>=0)arr.splice(ix,1);S.friendPicks=arr;S.subShow=false;renderSheet();return}
+const subscription=el.id==='blockUdp'?'block_udp':el.id==='headerAuth'?'use_header_auth':null;
+const auto=el.getAttribute('data-act')==='auto',flag=subscription||(auto?'auto_redraw':el.dataset.flag);
+if(!flag)return;
+const on=el.checked;
+el.disabled=true;
+post('api/settings',{[flag]:on},flag).then(saved=>{
+ el.disabled=false;
+ if(!saved||!S.data){el.checked=!on;return}
+ S.data.rules[flag]=on;
+ if(subscription){toast('已保存，请更新订阅');load()}
+ else toast(auto?(on?'好，坏了自己换':'关了，坏了要手动抽'):'已保存');
+ render()
+});
+});
+document.addEventListener('keydown',function(ev){
+if(ev.key==='Escape'&&S.sheet)closeSheet();
+if(ev.key==='Enter'&&document.activeElement&&document.activeElement.id==='kIn'){var b=document.querySelector('[data-act="k-save"]');if(b)b.click()}
+});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.me)load()});
+function tick(){var el=$('#cd');if(el&&S.data)el.textContent=S.data.probe_running?'运行中…':cdown(S.data.next_probe_at)}
+setInterval(tick,1000);
+start().catch(e=>clearSession(errText(e)));
+})();
+</script>
+</body>
+</html>
